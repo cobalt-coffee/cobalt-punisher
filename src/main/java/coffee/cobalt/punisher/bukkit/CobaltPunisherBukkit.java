@@ -1,5 +1,6 @@
 package coffee.cobalt.punisher.bukkit;
 
+import coffee.cobalt.punisher.common.storage.DatabaseModule;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
 import com.google.inject.Stage;
@@ -26,6 +27,8 @@ public class CobaltPunisherBukkit extends JavaPlugin {
     @Override
     public void onDisable() {
         if (injector == null) return;
+
+        DatabaseModule.close(injector);
 
     }
 }

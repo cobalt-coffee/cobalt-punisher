@@ -58,11 +58,14 @@ dependencies {
     compileOnly(libs.cloud.annotations)
     annotationProcessor(libs.cloud.annotations)
 
-    compileOnly(libs.jooq)
-    compileOnly(libs.postgresql)
-    compileOnly(libs.flyway.core)
-    compileOnly(libs.flyway.postgresql)
-    compileOnly(libs.hikari)
+    // Persistence — bundled like configlib, the proxy cannot fetch these at runtime
+    implementation(libs.jooq)
+    implementation(libs.hikari)
+    implementation(libs.flyway.core)
+    implementation(libs.flyway.postgresql)
+    implementation(libs.flyway.mysql)
+    implementation(libs.postgresql)
+    implementation(libs.mariadb)
 
     // Velocity has no library loader, so configlib travels inside the jar for both platforms
     implementation(libs.configlib.yaml)
@@ -98,7 +101,7 @@ jooq {
             }
 
             target {
-                packageName = "coffee.cobalt.punisher.storage.jooq"
+                packageName = "coffee.cobalt.punisher.common.storage.jooq"
                 directory = layout.buildDirectory.dir("generated-src/jooq").get().asFile.path
             }
         }
@@ -117,7 +120,8 @@ tasks {
     }
 
     val jooqDdl by registering(Sync::class) {
-        from("src/main/resources/db/migration/common", "src/main/resources/db/migration/h2")
+        // postgres/ is the canonical dialect for codegen; mysql/ must stay in sync with it
+        from("src/main/resources/db/migration/common", "src/main/resources/db/migration/postgres")
         into(layout.buildDirectory.dir("jooq-ddl"))
     }
 
@@ -139,6 +143,12 @@ tasks {
 
         relocate("de.exlll.configlib", "coffee.cobalt.punisher.libs.configlib")
         relocate("org.yaml.snakeyaml", "coffee.cobalt.punisher.libs.snakeyaml")
+
+        // JDBC drivers and Flyway's dialect modules are found through META-INF/services.
+        // INCLUDE is required: with the default the transformer never sees the duplicate
+        // service files and every dialect but the last one is dropped silently.
+        duplicatesStrategy = DuplicatesStrategy.INCLUDE
+        mergeServiceFiles()
 
         manifest {
             attributes["Implementation-Version"] = rootProject.version

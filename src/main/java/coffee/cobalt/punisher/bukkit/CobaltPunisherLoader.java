@@ -20,19 +20,6 @@ public final class CobaltPunisherLoader implements PluginLoader {
             "org.incendo:cloud-minecraft-extras:2.0.0",
             "org.incendo:cloud-annotations:2.1.0",
 
-            // Persistence
-            "org.jooq:jooq:3.21.6",
-            "org.flywaydb:flyway-core:13.1.0",
-            "org.flywaydb:flyway-database-postgresql:13.1.0",
-            "org.flywaydb:flyway-mysql:13.1.0",
-            "com.zaxxer:HikariCP:7.1.0",
-
-            // JDBC drivers
-            "org.postgresql:postgresql:42.7.13",
-            "org.mariadb.jdbc:mariadb-java-client:3.5.10",
-            "org.xerial:sqlite-jdbc:3.53.2.1",
-            "com.h2database:h2:2.4.240",
-
             // Dependency injection
             "com.google.inject:guice:7.0.0",
     };
