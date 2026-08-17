@@ -33,8 +33,7 @@ public final class CobaltPunisherLoader implements PluginLoader {
             "org.xerial:sqlite-jdbc:3.53.2.1",
             "com.h2database:h2:2.4.240",
 
-            // Config & dependency injection
-            "de.exlll:configlib-paper:4.8.1",
+            // Dependency injection
             "com.google.inject:guice:7.0.0",
     };
 

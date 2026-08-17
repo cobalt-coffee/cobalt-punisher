@@ -5,6 +5,7 @@ plugins {
     `maven-publish`
     alias(libs.plugins.run.paper)
     alias(libs.plugins.jooq.codegen)
+    alias(libs.plugins.shadow)
 }
 
 allprojects {
@@ -63,7 +64,8 @@ dependencies {
     compileOnly(libs.flyway.postgresql)
     compileOnly(libs.hikari)
 
-    compileOnly(libs.configlib.paper)
+    // Velocity has no library loader, so configlib travels inside the jar for both platforms
+    implementation(libs.configlib.yaml)
     compileOnly(libs.guice)
 
     jooqCodegen(libs.jooq.meta.extensions)
@@ -129,9 +131,14 @@ tasks {
     }
 
     jar {
+        archiveClassifier = "unshaded"
+    }
+
+    shadowJar {
         archiveFileName = "${rootProject.name}-${project.version}.jar"
 
-        from(project(":api").the<SourceSetContainer>()["main"].output)
+        relocate("de.exlll.configlib", "coffee.cobalt.punisher.libs.configlib")
+        relocate("org.yaml.snakeyaml", "coffee.cobalt.punisher.libs.snakeyaml")
 
         manifest {
             attributes["Implementation-Version"] = rootProject.version

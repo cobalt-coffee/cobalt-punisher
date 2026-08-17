@@ -33,15 +33,8 @@ public class CobaltPunisherVelocity {
 
     private Injector injector;
 
-    /**
-     * Velocity builds this instance itself, so only proxy-provided values may be taken here. The
-     * plugin's own object graph is built in {@link #onProxyInitialize(ProxyInitializeEvent)}, once
-     * the proxy is actually up.
-     */
     @Inject
-    public CobaltPunisherVelocity(final ProxyServer proxy,
-                                  final Logger logger,
-                                  @DataDirectory final Path dataDirectory) {
+    public CobaltPunisherVelocity(final ProxyServer proxy, final Logger logger, @DataDirectory final Path dataDirectory) {
         instance = this;
         this.proxy = proxy;
         this.logger = logger;
@@ -56,8 +49,5 @@ public class CobaltPunisherVelocity {
     @Subscribe
     public void onProxyShutdown(final ProxyShutdownEvent event) {
         if (injector == null) return;
-
-        // Pooled resources are torn down here once the shared modules provide them
-        // (see CobaltFriends#onDisable: database executor first, then the HikariDataSource).
     }
 }

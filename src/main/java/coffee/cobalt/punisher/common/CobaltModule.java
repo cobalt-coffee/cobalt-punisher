@@ -1,5 +1,6 @@
 package coffee.cobalt.punisher.common;
 
+import coffee.cobalt.punisher.common.config.ConfigModule;
 import com.google.inject.AbstractModule;
 import lombok.AllArgsConstructor;
 
@@ -12,9 +13,6 @@ public class CobaltModule extends AbstractModule {
 
     @Override
     public void configure() {
-        // Shared sub-modules go here, e.g.
-        //   install(new ConfigModule(CobaltModule.class, dataDirectory));
-        //   install(new DatabaseModule(dataDirectory));
-        //   install(new PunishmentModule());
+        install(new ConfigModule(CobaltModule.class, dataDirectory));
     }
 }

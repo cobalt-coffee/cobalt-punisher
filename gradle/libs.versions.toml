@@ -12,6 +12,7 @@ postgresql = "42.7.13"
 hikari = "7.1.0"
 configlib = "4.8.1"
 guice = "7.0.0"
+shadow = "9.6.1"
 
 [libraries]
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper-api" }
@@ -34,9 +35,11 @@ postgresql = { group = "org.postgresql", name = "postgresql", version.ref = "pos
 hikari = { group = "com.zaxxer", name = "HikariCP", version.ref = "hikari" }
 
 # Config & DI
+configlib-yaml = { group = "de.exlll", name = "configlib-yaml", version.ref = "configlib" }
 configlib-paper = { group = "de.exlll", name = "configlib-paper", version.ref = "configlib" }
 guice = { group = "com.google.inject", name = "guice", version.ref = "guice" }
 
 [plugins]
 run-paper = { id = "xyz.jpenilla.run-paper", version.ref = "run-paper" }
+shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
 jooq-codegen = { id = "org.jooq.jooq-codegen-gradle", version.ref = "jooq" }
