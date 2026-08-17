@@ -1,0 +1,7 @@
+name: CobaltPunisher
+version: 1.0.0
+api-version: 26.1
+main: coffee.cobalt.punisher.bukkit.CobaltPunisherBukkit
+paper-plugin-loader: coffee.cobalt.punisher.bukkit.CobaltPunisherLoader
+folia-supported: true
+authors: [Mio, Justus]
