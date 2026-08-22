@@ -32,6 +32,43 @@ public class DatabaseConfig {
     @Comment({"", "Maximum connections in the pool."})
     private int poolSize = 8;
 
+    @Comment({
+            "",
+            "Redis carries punishment updates between the proxy and the backends.",
+            "Punishments are still stored in the SQL database above; this only spreads the news.",
+            "Proxy and backends must point at the same node."
+    })
+    private Redis redis = new Redis();
+
+    @Getter
+    @Configuration
+    @SuppressWarnings("FieldMayBeFinal")
+    public static class Redis {
+
+        @Comment({"Connection details. Leave username and password empty for an unauthenticated node."})
+        private String host = "localhost";
+        private int port = 6379;
+        private String username = "";
+        private String password = "";
+
+        @Comment({
+                "",
+                "Which of the node's numbered databases to use (0-15 on a default Redis).",
+                "Only worth changing when the node is shared with something else."
+        })
+        private int database = 0;
+
+        @Comment({"", "Whether to connect over TLS."})
+        private boolean ssl = false;
+
+        @Comment({
+                "",
+                "Maximum connections in the pool.",
+                "The pub/sub subscriber holds one of them for as long as it is subscribed."
+        })
+        private int poolSize = 8;
+    }
+
     @Getter
     @RequiredArgsConstructor
     public enum SqlDialect {

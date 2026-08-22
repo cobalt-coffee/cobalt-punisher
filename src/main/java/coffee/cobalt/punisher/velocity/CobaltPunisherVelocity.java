@@ -1,5 +1,6 @@
 package coffee.cobalt.punisher.velocity;
 
+import coffee.cobalt.punisher.common.redis.RedisModule;
 import coffee.cobalt.punisher.common.storage.DatabaseModule;
 import com.google.inject.Guice;
 import com.google.inject.Inject;
@@ -51,6 +52,7 @@ public class CobaltPunisherVelocity {
     public void onProxyShutdown(final ProxyShutdownEvent event) {
         if (injector == null) return;
 
+        RedisModule.close(injector);
         DatabaseModule.close(injector);
     }
 }

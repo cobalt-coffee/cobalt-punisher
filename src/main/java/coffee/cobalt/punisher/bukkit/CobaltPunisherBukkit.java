@@ -1,5 +1,6 @@
 package coffee.cobalt.punisher.bukkit;
 
+import coffee.cobalt.punisher.common.redis.RedisModule;
 import coffee.cobalt.punisher.common.storage.DatabaseModule;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
@@ -28,7 +29,7 @@ public class CobaltPunisherBukkit extends JavaPlugin {
     public void onDisable() {
         if (injector == null) return;
 
+        RedisModule.close(injector);
         DatabaseModule.close(injector);
-
     }
 }

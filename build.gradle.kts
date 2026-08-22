@@ -67,6 +67,9 @@ dependencies {
     implementation(libs.postgresql)
     implementation(libs.mariadb)
 
+    // Redis — bundled for the same reason as the persistence stack
+    implementation(libs.jedis)
+
     // Velocity has no library loader, so configlib travels inside the jar for both platforms
     implementation(libs.configlib.yaml)
     compileOnly(libs.guice)
@@ -143,6 +146,9 @@ tasks {
 
         relocate("de.exlll.configlib", "coffee.cobalt.punisher.libs.configlib")
         relocate("org.yaml.snakeyaml", "coffee.cobalt.punisher.libs.snakeyaml")
+
+        // Pulled in by Jedis; both platforms ship their own Gson, so keep ours out of their way.
+        relocate("com.google.gson", "coffee.cobalt.punisher.libs.gson")
 
         // JDBC drivers and Flyway's dialect modules are found through META-INF/services.
         // INCLUDE is required: with the default the transformer never sees the duplicate

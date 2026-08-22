@@ -2,6 +2,7 @@ package coffee.cobalt.punisher.common;
 
 import coffee.cobalt.punisher.common.config.ConfigModule;
 import coffee.cobalt.punisher.common.punishment.PunishmentModule;
+import coffee.cobalt.punisher.common.redis.RedisModule;
 import coffee.cobalt.punisher.common.storage.DatabaseModule;
 import com.google.inject.AbstractModule;
 import lombok.AllArgsConstructor;
@@ -17,6 +18,7 @@ public class CobaltModule extends AbstractModule {
     public void configure() {
         install(new ConfigModule(CobaltModule.class, dataDirectory));
         install(new DatabaseModule());
+        install(new RedisModule());
         install(new PunishmentModule());
     }
 }
