@@ -1,0 +1,42 @@
+# Dependabot opens a pull request per outdated dependency. Checks run daily —
+# that is the highest frequency GitHub offers for scheduled version updates.
+#
+# Docs: https://docs.github.com/code-security/dependabot/dependabot-version-updates
+version: 2
+
+updates:
+  # Gradle: the root project and :api, plus the gradle/libs.versions.toml
+  # version catalog — Dependabot bumps the [versions] entries, which covers
+  # every library and plugin declared through a version.ref.
+  - package-ecosystem: gradle
+    directory: "/"
+    schedule:
+      interval: daily
+      time: "05:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+      - gradle
+    commit-message:
+      prefix: deps
+      include: scope
+    # The Minecraft platform APIs are pinned to the server versions we target;
+    # moving them is a deliberate decision, not a routine dependency bump.
+    ignore:
+      - dependency-name: io.papermc.paper:paper-api
+      - dependency-name: com.velocitypowered:velocity-api
+
+  # Actions referenced by workflows under .github/workflows.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: daily
+      time: "05:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - github-actions
+    commit-message:
+      prefix: ci
