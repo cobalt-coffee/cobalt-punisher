@@ -2,7 +2,7 @@
 paper-api = "26.1.2.build.74-stable"
 velocity-api = "4.0.0"
 lombok = "1.18.46"
-run-paper = "3.0.2"
+run-paper = "3.1.0"
 invui = "2.3.0"
 cloud = "2.1.0"
 cloud-minecraft = "2.0.0"
