@@ -4,15 +4,22 @@ import coffee.cobalt.punisher.api.punishment.PunishResult;
 import coffee.cobalt.punisher.api.punishment.Punishment;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.config.impl.PunisherConfig;
+import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
 import coffee.cobalt.punisher.common.storage.DatabaseExecutor;
 import coffee.cobalt.punisher.common.storage.TransactionalOrchestrator;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import org.jetbrains.annotations.Nullable;
 
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -23,59 +30,96 @@ import java.util.function.Supplier;
 @Singleton
 public class PunishmentService {
 
+    private static final Logger LOGGER = System.getLogger("CobaltPunisher");
+
     private final PunishmentRepository punishments;
     private final PunisherConfig config;
     private final ExecutorService executor;
     private final TransactionalOrchestrator orchestrator;
+    private final PunishmentNotificationPacket.Handler handler;
 
     @Inject
-    public PunishmentService(PunishmentRepository punishments, PunisherConfig config, @DatabaseExecutor ExecutorService executor, TransactionalOrchestrator orchestrator) {
+    public PunishmentService(PunishmentRepository punishments, PunisherConfig config, @DatabaseExecutor ExecutorService executor, TransactionalOrchestrator orchestrator, PunishmentNotificationPacket.Handler handler) {
         this.punishments = punishments;
         this.config = config;
         this.executor = executor;
         this.orchestrator = orchestrator;
+        this.handler = handler;
     }
 
     /**
      * Some informations which mighjt be important here;
      * If a punishment is from a issuer which is equal to null, it just means that the punishment was issued by the console.
      * If the duration of a punishment is null, it's simply permanent.
+     * <p>
+     * Once stored, the punishment is applied on this server and announced to the rest of the network.
      */
     public CompletableFuture<PunishResult> punish(UUID target, @Nullable UUID issuer, PunishmentType type, String reason, @Nullable Duration duration) {
-        return async(() -> orchestrator.orchestrateTransactionally(tx -> {
-            PunishmentRepository repository = punishments.with(tx);
-            Instant now = Instant.now();
+        return async(() -> {
+            PunishResult result = orchestrator.orchestrateTransactionally(tx -> {
+                PunishmentRepository repository = punishments.with(tx);
+                // The database and Redis carry milliseconds, so anything finer would make this differ from what comes back.
+                Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
 
-            Punishment active = repository.findActive(target, type, now).orElse(null);
-            if (active != null) {
-                return PunishResult.alreadyPunished(active);
+                Punishment active = repository.findActive(target, type, now).orElse(null);
+                if (active != null) {
+                    return PunishResult.alreadyPunished(active);
+                }
+
+                Punishment punishment = new Punishment(
+                        newId(),
+                        target,
+                        issuer,
+                        type,
+                        reason,
+                        config.getServerName(),
+                        now,
+                        duration == null ? null : now.plus(duration),
+                        null,
+                        null
+                );
+
+                repository.insert(punishment);
+                return PunishResult.issued(punishment);
+            });
+
+            if (result.status() == PunishResult.Status.ISSUED) {
+                notify(result.punishment());
             }
 
-            Punishment punishment = new Punishment(
-                    newId(),
-                    target,
-                    issuer,
-                    type,
-                    reason,
-                    config.getServerName(),
-                    now,
-                    duration == null ? null : now.plus(duration),
-                    null,
-                    null
-            );
-
-            repository.insert(punishment);
-            return PunishResult.issued(punishment);
-        }));
+            return result;
+        });
     }
 
     /**
-     * Lifts the punishment of that type currently in force, i.e. the unban and unmute path.
-     *
-     * @return whether there was anything to lift
+     * @return the punishment that was lifted, or empty if there was nothing to lift
      */
-    public CompletableFuture<Boolean> revoke(UUID target, PunishmentType type, @Nullable UUID revoker) {
-        return async(() -> punishments.revoke(target, type, revoker, Instant.now()));
+    public CompletableFuture<Optional<Punishment>> revoke(UUID target, PunishmentType type, @Nullable UUID revoker) {
+        return async(() -> {
+            Optional<Punishment> revoked = orchestrator.orchestrateTransactionally(tx -> {
+                PunishmentRepository repository = punishments.with(tx);
+                Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+
+                return repository.findActive(target, type, now).map(active -> {
+                    repository.revoke(target, type, revoker, now);
+                    return new Punishment(
+                            active.id(),
+                            active.target(),
+                            active.issuer(),
+                            active.type(),
+                            active.reason(),
+                            active.server(),
+                            active.issuedAt(),
+                            active.expiresAt(),
+                            now,
+                            revoker
+                    );
+                });
+            });
+
+            revoked.ifPresent(this::notify);
+            return revoked;
+        });
     }
 
     public CompletableFuture<Optional<Punishment>> activePunishment(UUID target, PunishmentType type) {
@@ -88,6 +132,54 @@ public class PunishmentService {
 
     public CompletableFuture<List<Punishment>> history(UUID target) {
         return async(() -> punishments.findHistory(target));
+    }
+
+    public CompletableFuture<PunishmentNotificationPacket> describe(Punishment punishment) {
+        return async(() -> describeNow(punishment));
+    }
+
+    public CompletableFuture<Optional<PunishmentNotificationPacket>> describeActive(UUID target, PunishmentType type) {
+        return async(() -> punishments.findActive(target, type, Instant.now()).map(this::describeNow));
+    }
+
+    @CanIgnoreReturnValue
+    public CompletableFuture<Void> recordPlayer(UUID uuid, String name) {
+        return CompletableFuture.runAsync(() -> punishments.upsertPlayer(uuid, name, Instant.now()), executor)
+                .exceptionally(failure -> {
+                    LOGGER.log(Level.ERROR, "Could not remember that " + uuid + " is now called " + name, failure);
+                    return null;
+                });
+    }
+
+    public CompletableFuture<Optional<KnownPlayer>> findPlayer(String name) {
+        return async(() -> punishments.findPlayer(name));
+    }
+
+    public CompletableFuture<Map<UUID, String>> playerNames(Collection<UUID> uuids) {
+        return async(() -> punishments.playerNames(uuids));
+    }
+
+    private void notify(Punishment punishment) {
+        PunishmentNotificationPacket packet = describeNow(punishment);
+
+        handler.handle(packet);
+        try {
+            packet.publish();
+        } catch (RuntimeException exception) {
+            LOGGER.log(Level.ERROR, "Stored " + punishment.type() + " " + punishment.id() + " but could not tell the other servers about it", exception);
+        }
+    }
+
+    private PunishmentNotificationPacket describeNow(Punishment punishment) {
+        UUID actor = punishment.isRevoked() ? punishment.revokedBy() : punishment.issuer();
+        Map<UUID, String> names = punishments.playerNames(actor == null ? List.of(punishment.target()) : List.of(punishment.target(), actor));
+
+        return new PunishmentNotificationPacket(
+                punishment,
+                names.getOrDefault(punishment.target(), punishment.target().toString()),
+                actor == null ? null : names.getOrDefault(actor, actor.toString()),
+                config.isBroadcastPunishments()
+        );
     }
 
     private static long newId() {

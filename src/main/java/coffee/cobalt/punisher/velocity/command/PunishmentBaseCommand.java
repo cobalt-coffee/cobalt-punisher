@@ -1,0 +1,91 @@
+package coffee.cobalt.punisher.velocity.command;
+
+import coffee.cobalt.punisher.api.punishment.PunishResult;
+import coffee.cobalt.punisher.api.punishment.PunishmentType;
+import coffee.cobalt.punisher.common.config.impl.MessagesConfig;
+import coffee.cobalt.punisher.common.punishment.KnownPlayer;
+import coffee.cobalt.punisher.common.punishment.PunishmentService;
+import com.velocitypowered.api.command.CommandSource;
+import com.velocitypowered.api.proxy.Player;
+import com.velocitypowered.api.proxy.ProxyServer;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.incendo.cloud.Command;
+import org.incendo.cloud.context.CommandContext;
+import org.incendo.cloud.parser.standard.StringParser;
+import org.incendo.cloud.suggestion.SuggestionProvider;
+import org.incendo.cloud.velocity.VelocityCommandManager;
+import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
+
+import java.time.Duration;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
+
+@RequiredArgsConstructor(access = AccessLevel.PROTECTED)
+public abstract class PunishmentBaseCommand {
+
+    protected final VelocityCommandManager<CommandSource> manager;
+    protected final ProxyServer proxy;
+    protected final PunishmentService service;
+    protected final MessagesConfig messages;
+    protected final Logger logger;
+
+    public abstract void register();
+
+    protected Command.Builder<CommandSource> builder(String name) {
+        return manager.commandBuilder(name)
+                .permission("cobaltpunisher." + name)
+                .required("player", StringParser.stringParser(), SuggestionProvider.blockingStrings((context, input) ->
+                        proxy.getAllPlayers().stream().map(Player::getUsername).toList()));
+    }
+
+    protected void punish(CommandContext<CommandSource> context, PunishmentType type, @Nullable Duration duration) {
+        UUID issuer = context.sender() instanceof Player player ? player.getUniqueId() : null;
+        String reason = context.<String>optional("reason").orElse(messages.getCommands().getDefaultReason());
+
+        withPlayer(context, target -> service.punish(target.uuid(), issuer, type, reason, duration).thenCompose(result -> {
+            if (result.status() == PunishResult.Status.ISSUED) {
+                return CompletableFuture.completedFuture(null);
+            }
+
+            return service.describe(result.punishment())
+                    .thenAccept(existing -> reply(context.sender(), messages.getCommands().getAlreadyPunished(), messages.placeholders(existing)));
+        }));
+    }
+
+    protected void revoke(CommandContext<CommandSource> context, PunishmentType type) {
+        UUID revoker = context.sender() instanceof Player player ? player.getUniqueId() : null;
+
+        withPlayer(context, target -> service.revoke(target.uuid(), type, revoker).thenAccept(lifted -> {
+            if (lifted.isEmpty()) {
+                reply(context.sender(), messages.getCommands().getNotActive(),
+                        Placeholder.unparsed("player", target.name()),
+                        Placeholder.unparsed("type", type.name().toLowerCase(Locale.ROOT)));
+            }
+        }));
+    }
+
+    protected void withPlayer(CommandContext<CommandSource> context, Function<KnownPlayer, CompletableFuture<Void>> action) {
+        String name = context.get("player");
+
+        service.findPlayer(name)
+                .thenCompose(found -> found.map(action).orElseGet(() -> {
+                    reply(context.sender(), messages.getCommands().getPlayerNotFound(), Placeholder.unparsed("name", name));
+                    return CompletableFuture.completedFuture(null);
+                }))
+                .exceptionally(exception -> {
+                    logger.error("A punishment command of {} failed", context.sender() instanceof Player player ? player.getUsername() : "the console", exception);
+                    reply(context.sender(), messages.getCommands().getFailed());
+                    return null;
+                });
+    }
+
+    protected void reply(CommandSource sender, String template, TagResolver... placeholders) {
+        sender.sendMessage(messages.render(template, placeholders));
+    }
+}

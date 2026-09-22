@@ -1,0 +1,34 @@
+package coffee.cobalt.punisher.velocity.listener;
+
+import coffee.cobalt.punisher.api.punishment.PunishmentType;
+import coffee.cobalt.punisher.common.config.impl.MessagesConfig;
+import coffee.cobalt.punisher.common.punishment.PunishmentService;
+import com.google.inject.Inject;
+import com.velocitypowered.api.event.EventTask;
+import com.velocitypowered.api.event.ResultedEvent.ComponentResult;
+import com.velocitypowered.api.event.Subscribe;
+import com.velocitypowered.api.event.connection.LoginEvent;
+import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+
+@RequiredArgsConstructor(onConstructor_ = @Inject)
+public final class LoginListener {
+
+    private final PunishmentService service;
+    private final MessagesConfig messages;
+    private final Logger logger;
+
+    @Subscribe
+    public EventTask onLogin(LoginEvent event) {
+        return EventTask.resumeWhenComplete(service.describeActive(event.getPlayer().getUniqueId(), PunishmentType.BAN).handle((ban, failure) -> {
+            if (failure != null) {
+                logger.error("Could not check whether {} is banned, refusing the login", event.getPlayer().getUsername(), failure);
+                event.setResult(ComponentResult.denied(messages.render(messages.getScreens().getLookupFailed())));
+                return null;
+            }
+
+            ban.ifPresent(packet -> event.setResult(ComponentResult.denied(messages.render(messages.playerMessage(packet.getPunishment()), messages.placeholders(packet)))));
+            return null;
+        }));
+    }
+}

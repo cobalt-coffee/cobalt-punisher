@@ -2,11 +2,14 @@ package coffee.cobalt.punisher.common.punishment;
 
 import coffee.cobalt.punisher.api.punishment.Punishment;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import org.jetbrains.annotations.Nullable;
 import org.jooq.DSLContext;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,5 +25,12 @@ public interface PunishmentRepository {
 
     List<Punishment> findHistory(UUID target);
 
+    @CanIgnoreReturnValue
     boolean revoke(UUID target, PunishmentType type, @Nullable UUID revoker, Instant revokedAt);
+
+    void upsertPlayer(UUID uuid, String name, Instant seenAt);
+
+    Optional<KnownPlayer> findPlayer(String name);
+
+    Map<UUID, String> playerNames(Collection<UUID> uuids);
 }

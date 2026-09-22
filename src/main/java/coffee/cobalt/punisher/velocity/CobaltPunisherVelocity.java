@@ -2,6 +2,17 @@ package coffee.cobalt.punisher.velocity;
 
 import coffee.cobalt.punisher.common.redis.RedisModule;
 import coffee.cobalt.punisher.common.storage.DatabaseModule;
+import coffee.cobalt.punisher.velocity.command.impl.BanCommand;
+import coffee.cobalt.punisher.velocity.command.impl.HistoryCommand;
+import coffee.cobalt.punisher.velocity.command.impl.KickCommand;
+import coffee.cobalt.punisher.velocity.command.impl.MuteCommand;
+import coffee.cobalt.punisher.velocity.command.PunishmentBaseCommand;
+import coffee.cobalt.punisher.velocity.command.impl.TempbanCommand;
+import coffee.cobalt.punisher.velocity.command.impl.TempmuteCommand;
+import coffee.cobalt.punisher.velocity.command.impl.UnbanCommand;
+import coffee.cobalt.punisher.velocity.command.impl.UnmuteCommand;
+import coffee.cobalt.punisher.velocity.listener.LoginListener;
+import coffee.cobalt.punisher.velocity.listener.PostLoginListener;
 import com.google.inject.Guice;
 import com.google.inject.Inject;
 import com.google.inject.Injector;
@@ -16,6 +27,7 @@ import lombok.Getter;
 import org.slf4j.Logger;
 
 import java.nio.file.Path;
+import java.util.List;
 
 @Plugin(
         id = "cobalt-punisher",
@@ -46,6 +58,16 @@ public class CobaltPunisherVelocity {
     @Subscribe
     public void onProxyInitialize(final ProxyInitializeEvent event) {
         injector = Guice.createInjector(Stage.PRODUCTION, new VelocityModule(this));
+
+        for (Class<? extends PunishmentBaseCommand> command : List.of(
+                BanCommand.class, TempbanCommand.class, UnbanCommand.class,
+                MuteCommand.class, TempmuteCommand.class, UnmuteCommand.class,
+                KickCommand.class, HistoryCommand.class)) {
+            injector.getInstance(command).register();
+        }
+
+        proxy.getEventManager().register(this, injector.getInstance(LoginListener.class));
+        proxy.getEventManager().register(this, injector.getInstance(PostLoginListener.class));
     }
 
     @Subscribe

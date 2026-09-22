@@ -1,0 +1,166 @@
+package coffee.cobalt.punisher.common.config.impl;
+
+import coffee.cobalt.punisher.api.punishment.Punishment;
+import coffee.cobalt.punisher.api.punishment.PunishmentType;
+import coffee.cobalt.punisher.common.config.ConfigurationFile;
+import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
+import coffee.cobalt.punisher.common.util.TimeUtil;
+import de.exlll.configlib.Comment;
+import de.exlll.configlib.Configuration;
+import lombok.Getter;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.jetbrains.annotations.Nullable;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+
+@Getter
+@Configuration
+@ConfigurationFile("messages.yml")
+@SuppressWarnings("FieldMayBeFinal")
+public class MessagesConfig {
+
+    @Comment({
+            "Every message is written in MiniMessage: https://docs.advntr.dev/minimessage/format.html",
+            "",
+            "Messages about a punishment understand these placeholders:",
+            "  <player>     the punished player",
+            "  <issuer>     who issued or lifted it, or the console name below",
+            "  <reason>     the reason it was issued with",
+            "  <type>       ban, mute or kick",
+            "  <duration>   how long it was issued for, or the permanent word below",
+            "  <remaining>  how much of that is left, or the permanent word below",
+            "  <expires>    the date it runs out, or the never word below",
+            "  <date>       the date it was issued",
+            "  <server>     the server it was issued on",
+            "  <id>         its id",
+            "",
+            "How the console is named where a player name would go."
+    })
+    private String consoleName = "Console";
+
+    @Comment({"", "What <duration> and <remaining> say for a permanent punishment, and <expires> for one that never runs out."})
+    private String permanent = "permanent";
+    private String never = "never";
+
+    @Comment({"", "How <expires> and <date> are written, see java.time.format.DateTimeFormatter."})
+    private String dateFormat = "yyyy-MM-dd HH:mm";
+
+    @Comment({"", "What the punished player gets to see: the disconnect screen for bans and kicks, a chat reply for mutes."})
+    private Screens screens = new Screens();
+
+    @Comment({
+            "",
+            "Sent by the proxy to everyone when the issuing server broadcasts punishments,",
+            "otherwise only to players with the cobaltpunisher.notify permission. Lifted punishments only ever go to staff."
+    })
+    private Notifications notifications = new Notifications();
+
+    @Comment({"", "Replies to whoever ran a command. Success needs none: the notification above reaches them too."})
+    private Commands commands = new Commands();
+
+    @Getter
+    @Configuration
+    @SuppressWarnings("FieldMayBeFinal")
+    public static class Screens {
+
+        private String ban = "<red>You are permanently banned from this network.</red>\n\n<gray>Reason: <white><reason></white>\n<gray>Ban ID: <white><id></white>";
+        private String tempban = "<red>You are banned from this network for another <remaining>.</red>\n\n<gray>Reason: <white><reason></white>\n<gray>Expires: <white><expires></white>\n<gray>Ban ID: <white><id></white>";
+        private String kick = "<red>You have been kicked from this network.</red>\n\n<gray>Reason: <white><reason></white>";
+        private String mute = "<red>You are permanently muted.</red> <gray>Reason: <white><reason></white>";
+        private String tempmute = "<red>You are muted for another <remaining>.</red> <gray>Reason: <white><reason></white>";
+
+        @Comment({"", "Shown when the proxy cannot reach the database to check for a ban; the login is refused rather than let through unchecked."})
+        private String lookupFailed = "<red>Your punishments could not be checked right now.</red>\n\n<gray>Please try again in a moment.";
+    }
+
+    @Getter
+    @Configuration
+    @SuppressWarnings("FieldMayBeFinal")
+    public static class Notifications {
+
+        private String ban = "<dark_gray>[<red>Punisher</red>]</dark_gray> <white><player></white> <gray>was permanently banned by <white><issuer></white>: <white><reason>";
+        private String tempban = "<dark_gray>[<red>Punisher</red>]</dark_gray> <white><player></white> <gray>was banned for <white><duration></white> by <white><issuer></white>: <white><reason>";
+        private String mute = "<dark_gray>[<red>Punisher</red>]</dark_gray> <white><player></white> <gray>was permanently muted by <white><issuer></white>: <white><reason>";
+        private String tempmute = "<dark_gray>[<red>Punisher</red>]</dark_gray> <white><player></white> <gray>was muted for <white><duration></white> by <white><issuer></white>: <white><reason>";
+        private String kick = "<dark_gray>[<red>Punisher</red>]</dark_gray> <white><player></white> <gray>was kicked by <white><issuer></white>: <white><reason>";
+        private String unban = "<dark_gray>[<red>Punisher</red>]</dark_gray> <white><player></white> <gray>was unbanned by <white><issuer></white>";
+        private String unmute = "<dark_gray>[<red>Punisher</red>]</dark_gray> <white><player></white> <gray>was unmuted by <white><issuer></white>";
+    }
+
+    @Getter
+    @Configuration
+    @SuppressWarnings("FieldMayBeFinal")
+    public static class Commands {
+
+        @Comment("Used when a command is run without a reason.")
+        private String defaultReason = "No reason given";
+
+        @Comment({"", "<name> is what was typed."})
+        private String playerNotFound = "<red>No player named <white><name></white> has ever joined the network.";
+        private String alreadyPunished = "<red><player> already has an active <type> by <issuer> <dark_gray>(<remaining>)</dark_gray><red>: <reason>";
+        private String notActive = "<red><player> has no active <type>.";
+        private String failed = "<red>Something went wrong, the console knows more.";
+
+        @Comment({"", "The history command shows ten entries per page; <status> is one of the three status lines below."})
+        private String historyEmpty = "<gray><player> has a clean record.";
+        private String historyHeader = "<gray>Punishments of <white><player></white> <dark_gray>(page <page> of <pages>)";
+        private String historyEntry = "<dark_gray>[<date>]</dark_gray> <status> <white><type></white> <gray>by <white><issuer></white> <dark_gray>(<duration>)</dark_gray><gray>: <reason>";
+        private String historyKick = "<dark_gray>[<date>]</dark_gray> <white>kick</white> <gray>by <white><issuer></white>: <reason>";
+        private String statusActive = "<green>active</green>";
+        private String statusExpired = "<gray>expired</gray>";
+        private String statusLifted = "<gray>lifted</gray>";
+    }
+
+    public Component render(String template, TagResolver... placeholders) {
+        return MiniMessage.miniMessage().deserialize(template, placeholders);
+    }
+
+    public TagResolver placeholders(PunishmentNotificationPacket packet) {
+        return placeholders(packet.getPunishment(), packet.getTargetName(), packet.getIssuerName());
+    }
+
+    public TagResolver placeholders(Punishment punishment, String targetName, @Nullable String issuerName) {
+        DateTimeFormatter dates = DateTimeFormatter.ofPattern(dateFormat).withZone(ZoneId.systemDefault());
+        Instant expiresAt = punishment.expiresAt();
+
+        return TagResolver.resolver(
+                Placeholder.unparsed("player", targetName),
+                Placeholder.unparsed("issuer", issuerName == null ? consoleName : issuerName),
+                Placeholder.unparsed("reason", punishment.reason()),
+                Placeholder.unparsed("type", punishment.type().name().toLowerCase(Locale.ROOT)),
+                Placeholder.unparsed("duration", expiresAt == null ? permanent : TimeUtil.format(Duration.between(punishment.issuedAt(), expiresAt))),
+                Placeholder.unparsed("remaining", expiresAt == null ? permanent : TimeUtil.format(Duration.between(Instant.now(), expiresAt))),
+                Placeholder.unparsed("expires", expiresAt == null ? never : dates.format(expiresAt)),
+                Placeholder.unparsed("date", dates.format(punishment.issuedAt())),
+                Placeholder.unparsed("server", punishment.server()),
+                Placeholder.unparsed("id", Long.toString(punishment.id()))
+        );
+    }
+
+    public String playerMessage(Punishment punishment) {
+        return switch (punishment.type()) {
+            case BAN -> punishment.isPermanent() ? screens.ban : screens.tempban;
+            case MUTE -> punishment.isPermanent() ? screens.mute : screens.tempmute;
+            case KICK -> screens.kick;
+        };
+    }
+
+    public String notification(Punishment punishment) {
+        if (punishment.isRevoked()) {
+            return punishment.type() == PunishmentType.BAN ? notifications.unban : notifications.unmute;
+        }
+
+        return switch (punishment.type()) {
+            case BAN -> punishment.isPermanent() ? notifications.ban : notifications.tempban;
+            case MUTE -> punishment.isPermanent() ? notifications.mute : notifications.tempmute;
+            case KICK -> notifications.kick;
+        };
+    }
+}

@@ -12,15 +12,7 @@ import org.jspecify.annotations.NonNull;
 public final class CobaltPunisherLoader implements PluginLoader {
 
     private static final String[] LIBRARIES = {
-            "xyz.xenondevs.invui:invui:2.3.0",
-
-            // Cloud v2 command framework
-            "org.incendo:cloud-core:2.1.0",
-            "org.incendo:cloud-paper:2.0.0",
-            "org.incendo:cloud-minecraft-extras:2.0.0",
-            "org.incendo:cloud-annotations:2.1.0",
-
-            // Dependency injection
+            "xyz.xenondevs.invui:invui:2.3.2",
             "com.google.inject:guice:7.0.0",
     };
 

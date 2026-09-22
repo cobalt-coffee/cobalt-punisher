@@ -24,8 +24,7 @@ invui = { group = "xyz.xenondevs.invui", name = "invui", version.ref = "invui" }
 
 # Cloud v2 command framework
 cloud-core = { group = "org.incendo", name = "cloud-core", version.ref = "cloud" }
-cloud-annotations = { group = "org.incendo", name = "cloud-annotations", version.ref = "cloud" }
-cloud-paper = { group = "org.incendo", name = "cloud-paper", version.ref = "cloud-minecraft" }
+cloud-velocity = { group = "org.incendo", name = "cloud-velocity", version.ref = "cloud-minecraft" }
 cloud-minecraft-extras = { group = "org.incendo", name = "cloud-minecraft-extras", version.ref = "cloud-minecraft" }
 
 # Persistence

@@ -1,11 +1,16 @@
 package coffee.cobalt.punisher.bukkit;
 
+import coffee.cobalt.punisher.bukkit.listener.AsyncChatListener;
+import coffee.cobalt.punisher.bukkit.listener.AsyncPlayerPreLoginListener;
+import coffee.cobalt.punisher.bukkit.listener.PlayerQuitListener;
 import coffee.cobalt.punisher.common.redis.RedisModule;
 import coffee.cobalt.punisher.common.storage.DatabaseModule;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
 import com.google.inject.Stage;
 import lombok.Getter;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import xyz.xenondevs.invui.InvUI;
 
@@ -22,7 +27,17 @@ public class CobaltPunisherBukkit extends JavaPlugin {
         instance = this;
         InvUI.getInstance().setPlugin(instance);
 
-        injector = Guice.createInjector(Stage.PRODUCTION, new BukkitModule(this));
+        injector = Guice.createInjector(Stage.PRODUCTION, new BukkitModule(instance));
+
+        AsyncPlayerPreLoginListener preLogin = injector.getInstance(AsyncPlayerPreLoginListener.class);
+        Bukkit.getServer().getPluginManager().registerEvents(preLogin, instance);
+        Bukkit.getServer().getPluginManager().registerEvents(injector.getInstance(PlayerQuitListener.class), instance);
+        Bukkit.getServer().getPluginManager().registerEvents(injector.getInstance(AsyncChatListener.class), instance);
+
+        // Whoever is already online when the plugin comes up never went through the login listener.
+        for (Player player : getServer().getOnlinePlayers()) {
+            preLogin.load(player.getUniqueId());
+        }
     }
 
     @Override
