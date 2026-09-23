@@ -16,8 +16,8 @@ public final class RedisModule extends AbstractModule {
 
     @Provides
     @Singleton
-    public RedisSubService redisSubService(RedisConnection connection) {
-        final RedisSubService redisSubService = new RedisSubService(connection, "cobalt-punisher");
+    public RedisSubService redisSubService(RedisConnection connection, Injector injector) {
+        final RedisSubService redisSubService = new RedisSubService(connection, injector, "cobalt-punisher");
 
         redisSubService.register("punishment-notification", PunishmentNotificationPacket.class);
 

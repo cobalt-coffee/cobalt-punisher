@@ -12,3 +12,11 @@ CREATE TABLE punishments (
 );
 
 CREATE INDEX idx_punishments_target ON punishments (target, type);
+
+CREATE TABLE players (
+    uuid UUID NOT NULL PRIMARY KEY,
+    name VARCHAR(16) NOT NULL,
+    last_seen BIGINT NOT NULL
+);
+
+CREATE INDEX idx_players_name ON players (name);

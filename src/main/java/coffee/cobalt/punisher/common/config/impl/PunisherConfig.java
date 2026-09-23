@@ -17,6 +17,10 @@ public class PunisherConfig {
     })
     private String serverName = "unknown";
 
-    @Comment({"", "Whether punishments issued here are announced to everyone."})
+    @Comment({
+            "",
+            "Whether punishments issued here are announced to everyone.",
+            "Staff with the cobaltpunisher.notify permission hear about them either way."
+    })
     private boolean broadcastPunishments = true;
 }

@@ -7,12 +7,17 @@ import com.google.inject.Inject;
 import org.jetbrains.annotations.Nullable;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
+import org.jooq.impl.DSL;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import static coffee.cobalt.punisher.common.storage.jooq.tables.Players.PLAYERS;
 import static coffee.cobalt.punisher.common.storage.jooq.tables.Punishments.PUNISHMENTS;
 
 public final class JooqPunishmentRepository implements PunishmentRepository {
@@ -82,6 +87,40 @@ public final class JooqPunishmentRepository implements PunishmentRepository {
                         .and(PUNISHMENTS.TYPE.eq(type.name()))
                         .and(inForce(revokedAt)))
                 .execute() > 0;
+    }
+
+    @Override
+    public void upsertPlayer(UUID uuid, String name, Instant seenAt) {
+        dsl.insertInto(PLAYERS)
+                .set(PLAYERS.UUID, uuid)
+                .set(PLAYERS.NAME, name)
+                .set(PLAYERS.LAST_SEEN, seenAt.toEpochMilli())
+                .onConflict(PLAYERS.UUID)
+                .doUpdate()
+                .set(PLAYERS.NAME, name)
+                .set(PLAYERS.LAST_SEEN, seenAt.toEpochMilli())
+                .execute();
+    }
+
+    @Override
+    public Optional<KnownPlayer> findPlayer(String name) {
+        return dsl.selectFrom(PLAYERS)
+                .where(DSL.lower(PLAYERS.NAME).eq(name.toLowerCase(Locale.ROOT)))
+                .orderBy(PLAYERS.LAST_SEEN.desc())
+                .limit(1)
+                .fetchOptional(record -> new KnownPlayer(record.getUuid(), record.getName()));
+    }
+
+    @Override
+    public Map<UUID, String> playerNames(Collection<UUID> uuids) {
+        if (uuids.isEmpty()) {
+            return Map.of();
+        }
+
+        return dsl.select(PLAYERS.UUID, PLAYERS.NAME)
+                .from(PLAYERS)
+                .where(PLAYERS.UUID.in(uuids))
+                .fetchMap(PLAYERS.UUID, PLAYERS.NAME);
     }
 
     private static Condition inForce(Instant now) {

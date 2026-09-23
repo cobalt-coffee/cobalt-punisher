@@ -52,13 +52,10 @@ dependencies {
     compileOnly(libs.velocity.api)
     annotationProcessor(libs.velocity.api)
 
-    compileOnly(libs.cloud.core)
-    compileOnly(libs.cloud.paper)
-    compileOnly(libs.cloud.minecraft.extras)
-    compileOnly(libs.cloud.annotations)
-    annotationProcessor(libs.cloud.annotations)
+    implementation(libs.cloud.core)
+    implementation(libs.cloud.velocity)
+    implementation(libs.cloud.minecraft.extras)
 
-    // Persistence — bundled like configlib, the proxy cannot fetch these at runtime
     implementation(libs.jooq)
     implementation(libs.hikari)
     implementation(libs.flyway.core)
@@ -67,10 +64,8 @@ dependencies {
     implementation(libs.postgresql)
     implementation(libs.mariadb)
 
-    // Redis — bundled for the same reason as the persistence stack
     implementation(libs.jedis)
 
-    // Velocity has no library loader, so configlib travels inside the jar for both platforms
     implementation(libs.configlib.yaml)
     compileOnly(libs.guice)
 
@@ -82,14 +77,10 @@ jooq {
     configuration {
         generator {
             database {
-                // Generate from the Flyway migration scripts instead of a live connection.
-                // Swap for org.jooq.meta.postgres.PostgresDatabase + a jdbc {} block to read a real database.
                 name = "org.jooq.meta.extensions.ddl.DDLDatabase"
 
                 properties.addAll(
                     listOf(
-                        // Merged by the jooqDdl task from common/ + h2/ (the canonical dialect for codegen);
-                        // the other dialect directories must stay in sync with h2/.
                         Property().withKey("scripts").withValue("build/jooq-ddl/*.sql"),
                         Property().withKey("sort").withValue("flyway"),
                         Property().withKey("defaultNameCase").withValue("lower"),
@@ -123,7 +114,6 @@ tasks {
     }
 
     val jooqDdl by registering(Sync::class) {
-        // postgres/ is the canonical dialect for codegen; mysql/ must stay in sync with it
         from("src/main/resources/db/migration/common", "src/main/resources/db/migration/postgres")
         into(layout.buildDirectory.dir("jooq-ddl"))
     }
@@ -146,6 +136,9 @@ tasks {
 
         relocate("de.exlll.configlib", "coffee.cobalt.punisher.libs.configlib")
         relocate("org.yaml.snakeyaml", "coffee.cobalt.punisher.libs.snakeyaml")
+
+        relocate("org.incendo.cloud", "coffee.cobalt.punisher.libs.cloud")
+        relocate("io.leangen.geantyref", "coffee.cobalt.punisher.libs.geantyref")
 
         // Pulled in by Jedis; both platforms ship their own Gson, so keep ours out of their way.
         relocate("com.google.gson", "coffee.cobalt.punisher.libs.gson")

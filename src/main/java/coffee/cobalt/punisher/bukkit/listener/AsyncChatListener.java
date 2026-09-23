@@ -1,0 +1,25 @@
+package coffee.cobalt.punisher.bukkit.listener;
+
+import coffee.cobalt.punisher.bukkit.punishment.MuteCache;
+import coffee.cobalt.punisher.common.config.impl.MessagesConfig;
+import com.google.inject.Inject;
+import io.papermc.paper.event.player.AsyncChatEvent;
+import lombok.RequiredArgsConstructor;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+
+@RequiredArgsConstructor(onConstructor_ = @Inject)
+public final class AsyncChatListener implements Listener {
+
+    private final MuteCache mutes;
+    private final MessagesConfig messages;
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onChat(AsyncChatEvent event) {
+        mutes.get(event.getPlayer().getUniqueId()).ifPresent(mute -> {
+            event.setCancelled(true);
+            event.getPlayer().sendMessage(messages.render(messages.playerMessage(mute.getPunishment()), messages.placeholders(mute)));
+        });
+    }
+}

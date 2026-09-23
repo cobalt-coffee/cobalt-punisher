@@ -1,17 +1,17 @@
 [versions]
 paper-api = "26.1.2.build.74-stable"
 velocity-api = "4.0.0"
-lombok = "1.18.46"
+lombok = "1.18.48"
 run-paper = "3.1.0"
-invui = "2.3.0"
+invui = "2.3.2"
 cloud = "2.1.0"
-cloud-minecraft = "2.0.0"
-jooq = "3.21.6"
-flyway = "13.1.0"
+cloud-minecraft = "2.0.1"
+jooq = "3.21.8"
+flyway = "13.7.0"
 postgresql = "42.7.13"
 mariadb = "3.5.10"
 hikari = "7.1.0"
-jedis = "8.0.0"
+jedis = "8.0.1"
 configlib = "4.8.1"
 guice = "7.0.0"
 shadow = "9.6.1"
@@ -24,8 +24,7 @@ invui = { group = "xyz.xenondevs.invui", name = "invui", version.ref = "invui" }
 
 # Cloud v2 command framework
 cloud-core = { group = "org.incendo", name = "cloud-core", version.ref = "cloud" }
-cloud-annotations = { group = "org.incendo", name = "cloud-annotations", version.ref = "cloud" }
-cloud-paper = { group = "org.incendo", name = "cloud-paper", version.ref = "cloud-minecraft" }
+cloud-velocity = { group = "org.incendo", name = "cloud-velocity", version.ref = "cloud-minecraft" }
 cloud-minecraft-extras = { group = "org.incendo", name = "cloud-minecraft-extras", version.ref = "cloud-minecraft" }
 
 # Persistence

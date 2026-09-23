@@ -3,14 +3,20 @@ package coffee.cobalt.punisher.common.redis.pubsub;
 import coffee.cobalt.punisher.common.redis.RedisConnection;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonDeserializer;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
+import com.google.gson.JsonSerializer;
+import com.google.inject.Injector;
 import lombok.Getter;
 import redis.clients.jedis.JedisPubSub;
 
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -25,8 +31,12 @@ public final class RedisSubService implements AutoCloseable {
     @Getter
     private static RedisSubService instance;
     private final RedisConnection connection;
+    private final Injector injector;
 
-    private final Gson gson = new Gson();
+    private final Gson gson = new GsonBuilder()
+            .registerTypeAdapter(Instant.class, (JsonSerializer<Instant>) (instant, type, context) -> new JsonPrimitive(instant.toEpochMilli()))
+            .registerTypeAdapter(Instant.class, (JsonDeserializer<Instant>) (json, type, context) -> Instant.ofEpochMilli(json.getAsLong()))
+            .create();
     private final Map<String, Class<? extends RedisPubSubPacket>> types = new ConcurrentHashMap<>();
     private final Map<Class<? extends RedisPubSubPacket>, String> names = new ConcurrentHashMap<>();
 
@@ -51,11 +61,11 @@ public final class RedisSubService implements AutoCloseable {
     private final Thread subscriber;
     private volatile boolean running = true;
 
-    public RedisSubService(RedisConnection connection, String channel) {
-        this(connection, channel, UUID.randomUUID().toString());
+    public RedisSubService(RedisConnection connection, Injector injector, String channel) {
+        this(connection, injector, channel, UUID.randomUUID().toString());
     }
 
-    public RedisSubService(RedisConnection connection, String channel, String source) {
+    public RedisSubService(RedisConnection connection, Injector injector, String channel, String source) {
         if (channel.isBlank()) {
             throw new IllegalArgumentException("channel must not be blank");
         }
@@ -64,6 +74,7 @@ public final class RedisSubService implements AutoCloseable {
         }
 
         this.connection = connection;
+        this.injector = injector;
         this.channel = channel;
         this.source = source;
 
@@ -159,6 +170,7 @@ public final class RedisSubService implements AutoCloseable {
             final RedisPubSubPacket packet = gson.fromJson(json, type);
             if (source.equals(packet.getSource())) return;
 
+            injector.injectMembers(packet);
             packet.onReceive();
         } catch (RuntimeException exception) {
             LOGGER.log(Level.ERROR, "Failed to handle a packet on channel '" + channel + "'", exception);
