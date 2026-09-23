@@ -1,5 +1,6 @@
 package coffee.cobalt.punisher.velocity;
 
+import coffee.cobalt.punisher.common.CobaltModule;
 import coffee.cobalt.punisher.common.redis.RedisModule;
 import coffee.cobalt.punisher.common.storage.DatabaseModule;
 import coffee.cobalt.punisher.velocity.command.impl.BanCommand;
@@ -13,10 +14,8 @@ import coffee.cobalt.punisher.velocity.command.impl.UnbanCommand;
 import coffee.cobalt.punisher.velocity.command.impl.UnmuteCommand;
 import coffee.cobalt.punisher.velocity.listener.LoginListener;
 import coffee.cobalt.punisher.velocity.listener.PostLoginListener;
-import com.google.inject.Guice;
 import com.google.inject.Inject;
 import com.google.inject.Injector;
-import com.google.inject.Stage;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
@@ -57,7 +56,8 @@ public class CobaltPunisherVelocity {
 
     @Subscribe
     public void onProxyInitialize(final ProxyInitializeEvent event) {
-        injector = Guice.createInjector(Stage.PRODUCTION, new VelocityModule(this));
+        injector = CobaltModule.createInjector(new VelocityModule(this), logger);
+        if (injector == null) return;
 
         for (Class<? extends PunishmentBaseCommand> command : List.of(
                 BanCommand.class, TempbanCommand.class, UnbanCommand.class,

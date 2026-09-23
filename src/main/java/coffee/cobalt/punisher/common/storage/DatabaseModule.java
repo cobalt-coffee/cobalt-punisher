@@ -35,11 +35,19 @@ public class DatabaseModule extends AbstractModule {
 
         HikariDataSource dataSource = new HikariDataSource(hikari);
 
-        Flyway.configure(getClass().getClassLoader())
-                .dataSource(dataSource)
-                .locations(dialect.migrationLocations())
-                .load()
-                .migrate();
+        try {
+            Flyway.configure(getClass().getClassLoader())
+                    .dataSource(dataSource)
+                    .locations(dialect.migrationLocations())
+                    .table("cobalt_punisher_schema_history")
+                    .baselineOnMigrate(true)
+                    .baselineVersion("0")
+                    .load()
+                    .migrate();
+        } catch (RuntimeException exception) {
+            dataSource.close();
+            throw exception;
+        }
 
         return dataSource;
     }

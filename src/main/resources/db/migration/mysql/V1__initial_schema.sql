@@ -1,4 +1,4 @@
-CREATE TABLE punishments (
+CREATE TABLE cobalt_punisher_punishments (
     id BIGINT NOT NULL PRIMARY KEY,
     target CHAR(36) NOT NULL,
     issuer CHAR(36),
@@ -11,12 +11,12 @@ CREATE TABLE punishments (
     revoked_by CHAR(36)
 );
 
-CREATE INDEX idx_punishments_target ON punishments (target, type);
+CREATE INDEX idx_cobalt_punisher_punishments_target ON cobalt_punisher_punishments (target, type);
 
-CREATE TABLE players (
+CREATE TABLE cobalt_punisher_players (
     uuid CHAR(36) NOT NULL PRIMARY KEY,
     name VARCHAR(16) NOT NULL,
     last_seen BIGINT NOT NULL
 );
 
-CREATE INDEX idx_players_name ON players (name);
+CREATE INDEX idx_cobalt_punisher_players_name ON cobalt_punisher_players (name);
