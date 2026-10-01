@@ -1,0 +1,28 @@
+package coffee.cobalt.punisher.bukkit.punishment;
+
+import coffee.cobalt.punisher.api.event.bukkit.PunishmentIssuedEvent;
+import coffee.cobalt.punisher.api.event.bukkit.PunishmentRevokedEvent;
+import coffee.cobalt.punisher.api.punishment.Punishment;
+import coffee.cobalt.punisher.bukkit.CobaltPunisherBukkit;
+import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
+import com.google.inject.Inject;
+import com.google.inject.Singleton;
+import lombok.RequiredArgsConstructor;
+
+@Singleton
+@RequiredArgsConstructor(onConstructor_ = @Inject)
+public final class BukkitPunishmentHandler implements PunishmentNotificationPacket.Handler {
+
+    private final CobaltPunisherBukkit plugin;
+    private final MuteCache mutes;
+
+    @Override
+    public void handle(PunishmentNotificationPacket packet) {
+        mutes.update(packet);
+
+        Punishment punishment = packet.getPunishment();
+        plugin.getServer().getPluginManager().callEvent(punishment.isRevoked()
+                ? new PunishmentRevokedEvent(punishment, packet.getTargetName(), packet.getIssuerName())
+                : new PunishmentIssuedEvent(punishment, packet.getTargetName(), packet.getIssuerName()));
+    }
+}

@@ -1,6 +1,6 @@
 package coffee.cobalt.punisher.bukkit;
 
-import coffee.cobalt.punisher.bukkit.punishment.MuteCache;
+import coffee.cobalt.punisher.bukkit.punishment.BukkitPunishmentHandler;
 import coffee.cobalt.punisher.common.CobaltModule;
 import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
 import com.google.inject.AbstractModule;
@@ -14,7 +14,7 @@ public class BukkitModule extends AbstractModule {
     @Override
     public void configure() {
         bind(CobaltPunisherBukkit.class).toInstance(plugin);
-        bind(PunishmentNotificationPacket.Handler.class).to(MuteCache.class);
+        bind(PunishmentNotificationPacket.Handler.class).to(BukkitPunishmentHandler.class);
 
         install(new CobaltModule(plugin.getDataFolder().toPath()));
     }

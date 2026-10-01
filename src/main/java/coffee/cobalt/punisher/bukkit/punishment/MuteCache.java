@@ -12,7 +12,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Singleton
-public final class MuteCache implements PunishmentNotificationPacket.Handler {
+public final class MuteCache {
 
     private final Map<UUID, Optional<PunishmentNotificationPacket>> mutes = new ConcurrentHashMap<>();
 
@@ -28,8 +28,7 @@ public final class MuteCache implements PunishmentNotificationPacket.Handler {
         return mutes.getOrDefault(player, Optional.empty()).filter(mute -> mute.getPunishment().isActive());
     }
 
-    @Override
-    public void handle(PunishmentNotificationPacket packet) {
+    public void update(PunishmentNotificationPacket packet) {
         Punishment punishment = packet.getPunishment();
         if (punishment.type() != PunishmentType.MUTE) return;
 

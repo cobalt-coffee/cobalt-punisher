@@ -1,4 +1,4 @@
-package coffee.cobalt.punisher.common.punishment;
+package coffee.cobalt.punisher.api.player;
 
 import java.util.UUID;
 

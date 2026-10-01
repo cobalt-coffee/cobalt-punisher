@@ -1,6 +1,8 @@
 package coffee.cobalt.punisher.velocity;
 
+import coffee.cobalt.punisher.api.CobaltPunisherApi;
 import coffee.cobalt.punisher.common.CobaltModule;
+import coffee.cobalt.punisher.common.punishment.PunishmentService;
 import coffee.cobalt.punisher.common.redis.RedisModule;
 import coffee.cobalt.punisher.common.storage.DatabaseModule;
 import coffee.cobalt.punisher.velocity.command.impl.BanCommand;
@@ -57,6 +59,8 @@ public class CobaltPunisherVelocity {
         injector = CobaltModule.createInjector(new VelocityModule(this), logger);
         if (injector == null) return;
 
+        CobaltPunisherApi.register(injector.getInstance(PunishmentService.class));
+
         for (Class<? extends PunishmentBaseCommand> command : List.of(
                 BanCommand.class, UnbanCommand.class,
                 MuteCommand.class, UnmuteCommand.class,
@@ -72,6 +76,7 @@ public class CobaltPunisherVelocity {
     public void onProxyShutdown(final ProxyShutdownEvent event) {
         if (injector == null) return;
 
+        CobaltPunisherApi.unregister();
         RedisModule.close(injector);
         DatabaseModule.close(injector);
     }

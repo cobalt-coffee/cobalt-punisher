@@ -1,5 +1,7 @@
 package coffee.cobalt.punisher.common.punishment;
 
+import coffee.cobalt.punisher.api.CobaltPunisherApi;
+import coffee.cobalt.punisher.api.player.KnownPlayer;
 import coffee.cobalt.punisher.api.punishment.PunishResult;
 import coffee.cobalt.punisher.api.punishment.Punishment;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
@@ -21,7 +23,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -30,7 +31,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 
 @Singleton
-public class PunishmentService {
+public class PunishmentService implements CobaltPunisherApi {
 
     private static final Logger LOGGER = System.getLogger("CobaltPunisher");
 
@@ -51,16 +52,10 @@ public class PunishmentService {
         this.handler = handler;
     }
 
-    /**
-     * Some informations which mighjt be important here;
-     * If a punishment is from a issuer which is equal to null, it just means that the punishment was issued by the console.
-     * The reason must be a template name as {@link TemplatesConfig#find} returns it; the template picks the duration
-     * from how many times the target was already punished with this type for this reason.
-     * <p>
-     * Once stored, the punishment is applied on this server and announced to the rest of the network.
-     */
+    @Override
     public CompletableFuture<PunishResult> punish(UUID target, @Nullable UUID issuer, PunishmentType type, String reason) {
-        TemplatesConfig.Template template = Objects.requireNonNull(templates.getTemplates().get(reason), () -> "templates.yml has no " + reason);
+        String name = templates.find(type, reason).orElseThrow(() -> new IllegalArgumentException("templates.yml has no " + type + " reason called " + reason));
+        TemplatesConfig.Template template = templates.getTemplates().get(name);
 
         return async(() -> {
             PunishResult result = orchestrator.orchestrateTransactionally(tx -> {
@@ -73,14 +68,14 @@ public class PunishmentService {
                     return PunishResult.alreadyPunished(active);
                 }
 
-                Duration duration = type == PunishmentType.KICK ? null : template.duration(repository.countOffences(target, type, reason));
+                Duration duration = type == PunishmentType.KICK ? null : template.duration(repository.countOffences(target, type, name));
 
                 Punishment punishment = new Punishment(
                         newId(),
                         target,
                         issuer,
                         type,
-                        reason,
+                        name,
                         config.getServerName(),
                         now,
                         duration == null ? null : now.plus(duration),
@@ -100,9 +95,7 @@ public class PunishmentService {
         });
     }
 
-    /**
-     * @return the punishment that was lifted, or empty if there was nothing to lift
-     */
+    @Override
     public CompletableFuture<Optional<Punishment>> revoke(UUID target, PunishmentType type, @Nullable UUID revoker) {
         return async(() -> {
             Optional<Punishment> revoked = orchestrator.orchestrateTransactionally(tx -> {
@@ -131,14 +124,17 @@ public class PunishmentService {
         });
     }
 
+    @Override
     public CompletableFuture<Optional<Punishment>> activePunishment(UUID target, PunishmentType type) {
         return async(() -> punishments.findActive(target, type, Instant.now()));
     }
 
+    @Override
     public CompletableFuture<List<Punishment>> activePunishments(UUID target) {
         return async(() -> punishments.findAllActive(target, Instant.now()));
     }
 
+    @Override
     public CompletableFuture<List<Punishment>> history(UUID target) {
         return async(() -> punishments.findHistory(target));
     }
@@ -160,12 +156,19 @@ public class PunishmentService {
                 });
     }
 
+    @Override
     public CompletableFuture<Optional<KnownPlayer>> findPlayer(String name) {
         return async(() -> punishments.findPlayer(name));
     }
 
+    @Override
     public CompletableFuture<Map<UUID, String>> playerNames(Collection<UUID> uuids) {
         return async(() -> punishments.playerNames(uuids));
+    }
+
+    @Override
+    public List<String> reasons(PunishmentType type) {
+        return templates.reasons(type);
     }
 
     private void notify(Punishment punishment) {

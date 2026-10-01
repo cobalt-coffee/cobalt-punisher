@@ -1,5 +1,6 @@
 package coffee.cobalt.punisher.common.punishment;
 
+import coffee.cobalt.punisher.api.player.KnownPlayer;
 import coffee.cobalt.punisher.api.punishment.Punishment;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.storage.jooq.tables.records.CobaltPunisherPunishmentsRecord;

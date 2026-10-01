@@ -1,5 +1,7 @@
 package coffee.cobalt.punisher.velocity.punishment;
 
+import coffee.cobalt.punisher.api.event.velocity.PunishmentIssuedEvent;
+import coffee.cobalt.punisher.api.event.velocity.PunishmentRevokedEvent;
 import coffee.cobalt.punisher.api.punishment.Punishment;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.config.impl.MessagesConfig;
@@ -41,5 +43,9 @@ public final class VelocityPunishmentHandler implements PunishmentNotificationPa
                 player.sendMessage(notification);
             }
         }
+
+        proxy.getEventManager().fireAndForget(punishment.isRevoked()
+                ? new PunishmentRevokedEvent(punishment, packet.getTargetName(), packet.getIssuerName())
+                : new PunishmentIssuedEvent(punishment, packet.getTargetName(), packet.getIssuerName()));
     }
 }
