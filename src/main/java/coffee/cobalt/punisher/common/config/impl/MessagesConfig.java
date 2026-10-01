@@ -101,6 +101,7 @@ public class MessagesConfig {
 
         @Comment("<name> is what was typed.")
         private String playerNotFound = "<red>No player named <white><name></white> has ever joined the network.";
+        private String notOnline = "<red><white><name></white> is not online, only online players can be kicked.";
 
         @Comment({"", "<reason> is what was typed, <reasons> lists the templates.yml reasons this command accepts."})
         private String unknownReason = "<red>You cannot <type> for <white><reason></white><red>. Pick one of: <white><reasons>";

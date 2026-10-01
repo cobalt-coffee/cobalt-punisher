@@ -1,18 +1,36 @@
 package coffee.cobalt.punisher.velocity.listener;
 
+import coffee.cobalt.punisher.api.punishment.PunishmentType;
+import coffee.cobalt.punisher.common.config.impl.MessagesConfig;
 import coffee.cobalt.punisher.common.punishment.PunishmentService;
 import com.google.inject.Inject;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.PostLoginEvent;
+import com.velocitypowered.api.proxy.Player;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
 
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public final class PostLoginListener {
 
     private final PunishmentService service;
+    private final MessagesConfig messages;
+    private final Logger logger;
 
     @Subscribe
     public void onPostLogin(PostLoginEvent event) {
-        service.recordPlayer(event.getPlayer().getUniqueId(), event.getPlayer().getUsername());
+        Player player = event.getPlayer();
+        service.recordPlayer(player.getUniqueId(), player.getUsername());
+
+        // A ban issued after LoginListener looked but before the player was registered found nobody to disconnect.
+        // From here on the notification handler sees them, so one more lookup closes that gap.
+        service.describeActive(player.getUniqueId(), PunishmentType.BAN).whenComplete((ban, failure) -> {
+            if (failure != null) {
+                logger.error("Could not recheck whether {} is banned", player.getUsername(), failure);
+                return;
+            }
+
+            ban.ifPresent(packet -> player.disconnect(messages.render(messages.playerMessage(packet.getPunishment()), messages.placeholders(packet))));
+        });
     }
 }

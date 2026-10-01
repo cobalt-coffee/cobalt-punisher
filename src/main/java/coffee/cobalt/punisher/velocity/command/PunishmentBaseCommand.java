@@ -62,14 +62,20 @@ public abstract class PunishmentBaseCommand {
             return;
         }
 
-        withPlayer(context, target -> service.punish(target.uuid(), issuer, type, reason.get()).thenCompose(result -> {
+        Function<KnownPlayer, CompletableFuture<Void>> action = target -> service.punish(target.uuid(), issuer, type, reason.get()).thenCompose(result -> {
             if (result.status() == PunishResult.Status.ISSUED) {
                 return CompletableFuture.completedFuture(null);
             }
 
             return service.describe(result.punishment())
                     .thenAccept(existing -> reply(context.sender(), messages.getCommands().getAlreadyPunished(), messages.placeholders(existing)));
-        }));
+        });
+
+        if (type == PunishmentType.KICK) {
+            withOnlinePlayer(context, action);
+        } else {
+            withPlayer(context, action);
+        }
     }
 
     protected void revoke(CommandContext<CommandSource> context, PunishmentType type) {
@@ -85,11 +91,21 @@ public abstract class PunishmentBaseCommand {
     }
 
     protected void withPlayer(CommandContext<CommandSource> context, Function<KnownPlayer, CompletableFuture<Void>> action) {
+        withPlayer(context, service::findPlayer, messages.getCommands().getPlayerNotFound(), action);
+    }
+
+    // Recording a kick for someone who is not here would announce a kick that never happened.
+    protected void withOnlinePlayer(CommandContext<CommandSource> context, Function<KnownPlayer, CompletableFuture<Void>> action) {
+        withPlayer(context, name -> CompletableFuture.completedFuture(proxy.getPlayer(name).map(player -> new KnownPlayer(player.getUniqueId(), player.getUsername()))),
+                messages.getCommands().getNotOnline(), action);
+    }
+
+    private void withPlayer(CommandContext<CommandSource> context, Function<String, CompletableFuture<Optional<KnownPlayer>>> lookup, String notFound, Function<KnownPlayer, CompletableFuture<Void>> action) {
         String name = context.get("player");
 
-        service.findPlayer(name)
+        lookup.apply(name)
                 .thenCompose(found -> found.map(action).orElseGet(() -> {
-                    reply(context.sender(), messages.getCommands().getPlayerNotFound(), Placeholder.unparsed("name", name));
+                    reply(context.sender(), notFound, Placeholder.unparsed("name", name));
                     return CompletableFuture.completedFuture(null);
                 }))
                 .exceptionally(exception -> {

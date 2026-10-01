@@ -4,20 +4,22 @@ import coffee.cobalt.punisher.api.punishment.Punishment;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
 import com.google.inject.Singleton;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Singleton
 public final class MuteCache {
 
-    private final Map<UUID, Optional<PunishmentNotificationPacket>> mutes = new ConcurrentHashMap<>();
+    private final Map<UUID, CompletableFuture<Optional<PunishmentNotificationPacket>>> mutes = new ConcurrentHashMap<>();
 
-    public void put(UUID player, @Nullable PunishmentNotificationPacket mute) {
-        mutes.put(player, Optional.ofNullable(mute));
+    public CompletableFuture<Optional<PunishmentNotificationPacket>> loading(UUID player) {
+        CompletableFuture<Optional<PunishmentNotificationPacket>> mute = new CompletableFuture<>();
+        mutes.put(player, mute);
+        return mute;
     }
 
     public void evict(UUID player) {
@@ -25,13 +27,14 @@ public final class MuteCache {
     }
 
     public Optional<PunishmentNotificationPacket> get(UUID player) {
-        return mutes.getOrDefault(player, Optional.empty()).filter(mute -> mute.getPunishment().isActive());
+        CompletableFuture<Optional<PunishmentNotificationPacket>> mute = mutes.get(player);
+        return mute == null ? Optional.empty() : mute.getNow(Optional.empty()).filter(packet -> packet.getPunishment().isActive());
     }
 
     public void update(PunishmentNotificationPacket packet) {
         Punishment punishment = packet.getPunishment();
         if (punishment.type() != PunishmentType.MUTE) return;
 
-        mutes.computeIfPresent(punishment.target(), (player, current) -> punishment.isRevoked() ? Optional.empty() : Optional.of(packet));
+        mutes.computeIfPresent(punishment.target(), (player, current) -> CompletableFuture.completedFuture(punishment.isRevoked() ? Optional.empty() : Optional.of(packet)));
     }
 }
