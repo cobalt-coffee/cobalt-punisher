@@ -8,8 +8,6 @@ import coffee.cobalt.punisher.velocity.command.impl.HistoryCommand;
 import coffee.cobalt.punisher.velocity.command.impl.KickCommand;
 import coffee.cobalt.punisher.velocity.command.impl.MuteCommand;
 import coffee.cobalt.punisher.velocity.command.PunishmentBaseCommand;
-import coffee.cobalt.punisher.velocity.command.impl.TempbanCommand;
-import coffee.cobalt.punisher.velocity.command.impl.TempmuteCommand;
 import coffee.cobalt.punisher.velocity.command.impl.UnbanCommand;
 import coffee.cobalt.punisher.velocity.command.impl.UnmuteCommand;
 import coffee.cobalt.punisher.velocity.listener.LoginListener;
@@ -60,8 +58,8 @@ public class CobaltPunisherVelocity {
         if (injector == null) return;
 
         for (Class<? extends PunishmentBaseCommand> command : List.of(
-                BanCommand.class, TempbanCommand.class, UnbanCommand.class,
-                MuteCommand.class, TempmuteCommand.class, UnmuteCommand.class,
+                BanCommand.class, UnbanCommand.class,
+                MuteCommand.class, UnmuteCommand.class,
                 KickCommand.class, HistoryCommand.class)) {
             injector.getInstance(command).register();
         }

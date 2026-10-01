@@ -25,6 +25,8 @@ public interface PunishmentRepository {
 
     List<Punishment> findHistory(UUID target);
 
+    int countOffences(UUID target, PunishmentType type, String reason);
+
     @CanIgnoreReturnValue
     boolean revoke(UUID target, PunishmentType type, @Nullable UUID revoker, Instant revokedAt);
 

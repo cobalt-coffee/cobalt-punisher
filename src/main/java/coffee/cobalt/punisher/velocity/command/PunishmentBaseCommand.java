@@ -3,6 +3,7 @@ package coffee.cobalt.punisher.velocity.command;
 import coffee.cobalt.punisher.api.punishment.PunishResult;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.config.impl.MessagesConfig;
+import coffee.cobalt.punisher.common.config.impl.TemplatesConfig;
 import coffee.cobalt.punisher.common.punishment.KnownPlayer;
 import coffee.cobalt.punisher.common.punishment.PunishmentService;
 import com.velocitypowered.api.command.CommandSource;
@@ -17,11 +18,10 @@ import org.incendo.cloud.context.CommandContext;
 import org.incendo.cloud.parser.standard.StringParser;
 import org.incendo.cloud.suggestion.SuggestionProvider;
 import org.incendo.cloud.velocity.VelocityCommandManager;
-import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
-import java.time.Duration;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
@@ -33,6 +33,7 @@ public abstract class PunishmentBaseCommand {
     protected final ProxyServer proxy;
     protected final PunishmentService service;
     protected final MessagesConfig messages;
+    protected final TemplatesConfig templates;
     protected final Logger logger;
 
     public abstract void register();
@@ -44,11 +45,24 @@ public abstract class PunishmentBaseCommand {
                         proxy.getAllPlayers().stream().map(Player::getUsername).toList()));
     }
 
-    protected void punish(CommandContext<CommandSource> context, PunishmentType type, @Nullable Duration duration) {
-        UUID issuer = context.sender() instanceof Player player ? player.getUniqueId() : null;
-        String reason = context.<String>optional("reason").orElse(messages.getCommands().getDefaultReason());
+    protected SuggestionProvider<CommandSource> reasons(PunishmentType type) {
+        return SuggestionProvider.blockingStrings((context, input) -> templates.reasons(type));
+    }
 
-        withPlayer(context, target -> service.punish(target.uuid(), issuer, type, reason, duration).thenCompose(result -> {
+    protected void punish(CommandContext<CommandSource> context, PunishmentType type) {
+        UUID issuer = context.sender() instanceof Player player ? player.getUniqueId() : null;
+        String input = context.get("reason");
+        Optional<String> reason = templates.find(type, input);
+
+        if (reason.isEmpty()) {
+            reply(context.sender(), messages.getCommands().getUnknownReason(),
+                    Placeholder.unparsed("reason", input),
+                    Placeholder.unparsed("type", type.name().toLowerCase(Locale.ROOT)),
+                    Placeholder.unparsed("reasons", String.join(", ", templates.reasons(type))));
+            return;
+        }
+
+        withPlayer(context, target -> service.punish(target.uuid(), issuer, type, reason.get()).thenCompose(result -> {
             if (result.status() == PunishResult.Status.ISSUED) {
                 return CompletableFuture.completedFuture(null);
             }

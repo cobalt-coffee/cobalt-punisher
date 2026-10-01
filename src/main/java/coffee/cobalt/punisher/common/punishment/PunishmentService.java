@@ -4,6 +4,7 @@ import coffee.cobalt.punisher.api.punishment.PunishResult;
 import coffee.cobalt.punisher.api.punishment.Punishment;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.config.impl.PunisherConfig;
+import coffee.cobalt.punisher.common.config.impl.TemplatesConfig;
 import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
 import coffee.cobalt.punisher.common.storage.DatabaseExecutor;
 import coffee.cobalt.punisher.common.storage.TransactionalOrchestrator;
@@ -20,6 +21,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -34,14 +36,16 @@ public class PunishmentService {
 
     private final PunishmentRepository punishments;
     private final PunisherConfig config;
+    private final TemplatesConfig templates;
     private final ExecutorService executor;
     private final TransactionalOrchestrator orchestrator;
     private final PunishmentNotificationPacket.Handler handler;
 
     @Inject
-    public PunishmentService(PunishmentRepository punishments, PunisherConfig config, @DatabaseExecutor ExecutorService executor, TransactionalOrchestrator orchestrator, PunishmentNotificationPacket.Handler handler) {
+    public PunishmentService(PunishmentRepository punishments, PunisherConfig config, TemplatesConfig templates, @DatabaseExecutor ExecutorService executor, TransactionalOrchestrator orchestrator, PunishmentNotificationPacket.Handler handler) {
         this.punishments = punishments;
         this.config = config;
+        this.templates = templates;
         this.executor = executor;
         this.orchestrator = orchestrator;
         this.handler = handler;
@@ -50,11 +54,14 @@ public class PunishmentService {
     /**
      * Some informations which mighjt be important here;
      * If a punishment is from a issuer which is equal to null, it just means that the punishment was issued by the console.
-     * If the duration of a punishment is null, it's simply permanent.
+     * The reason must be a template name as {@link TemplatesConfig#find} returns it; the template picks the duration
+     * from how many times the target was already punished with this type for this reason.
      * <p>
      * Once stored, the punishment is applied on this server and announced to the rest of the network.
      */
-    public CompletableFuture<PunishResult> punish(UUID target, @Nullable UUID issuer, PunishmentType type, String reason, @Nullable Duration duration) {
+    public CompletableFuture<PunishResult> punish(UUID target, @Nullable UUID issuer, PunishmentType type, String reason) {
+        TemplatesConfig.Template template = Objects.requireNonNull(templates.getTemplates().get(reason), () -> "templates.yml has no " + reason);
+
         return async(() -> {
             PunishResult result = orchestrator.orchestrateTransactionally(tx -> {
                 PunishmentRepository repository = punishments.with(tx);
@@ -65,6 +72,8 @@ public class PunishmentService {
                 if (active != null) {
                     return PunishResult.alreadyPunished(active);
                 }
+
+                Duration duration = type == PunishmentType.KICK ? null : template.duration(repository.countOffences(target, type, reason));
 
                 Punishment punishment = new Punishment(
                         newId(),

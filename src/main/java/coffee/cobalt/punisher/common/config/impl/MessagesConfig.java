@@ -99,11 +99,11 @@ public class MessagesConfig {
     @SuppressWarnings("FieldMayBeFinal")
     public static class Commands {
 
-        @Comment("Used when a command is run without a reason.")
-        private String defaultReason = "No reason given";
-
-        @Comment({"", "<name> is what was typed."})
+        @Comment("<name> is what was typed.")
         private String playerNotFound = "<red>No player named <white><name></white> has ever joined the network.";
+
+        @Comment({"", "<reason> is what was typed, <reasons> lists the templates.yml reasons this command accepts."})
+        private String unknownReason = "<red>You cannot <type> for <white><reason></white><red>. Pick one of: <white><reasons>";
         private String alreadyPunished = "<red><player> already has an active <type> by <issuer> <dark_gray>(<remaining>)</dark_gray><red>: <reason>";
         private String notActive = "<red><player> has no active <type>.";
         private String failed = "<red>Something went wrong, the console knows more.";

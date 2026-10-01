@@ -3,6 +3,7 @@ package coffee.cobalt.punisher.velocity.command.impl;
 import coffee.cobalt.punisher.api.punishment.Punishment;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.config.impl.MessagesConfig;
+import coffee.cobalt.punisher.common.config.impl.TemplatesConfig;
 import coffee.cobalt.punisher.common.punishment.PunishmentService;
 import coffee.cobalt.punisher.velocity.command.PunishmentBaseCommand;
 import com.google.inject.Inject;
@@ -25,8 +26,8 @@ import java.util.stream.Collectors;
 public final class HistoryCommand extends PunishmentBaseCommand {
 
     @Inject
-    public HistoryCommand(VelocityCommandManager<CommandSource> manager, ProxyServer proxy, PunishmentService service, MessagesConfig messages, Logger logger) {
-        super(manager, proxy, service, messages, logger);
+    public HistoryCommand(VelocityCommandManager<CommandSource> manager, ProxyServer proxy, PunishmentService service, MessagesConfig messages, TemplatesConfig templates, Logger logger) {
+        super(manager, proxy, service, messages, templates, logger);
     }
 
     @Override

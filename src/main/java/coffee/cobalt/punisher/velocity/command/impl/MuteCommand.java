@@ -2,6 +2,7 @@ package coffee.cobalt.punisher.velocity.command.impl;
 
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.config.impl.MessagesConfig;
+import coffee.cobalt.punisher.common.config.impl.TemplatesConfig;
 import coffee.cobalt.punisher.common.punishment.PunishmentService;
 import coffee.cobalt.punisher.velocity.command.PunishmentBaseCommand;
 import com.google.inject.Inject;
@@ -14,14 +15,14 @@ import org.slf4j.Logger;
 public final class MuteCommand extends PunishmentBaseCommand {
 
     @Inject
-    public MuteCommand(VelocityCommandManager<CommandSource> manager, ProxyServer proxy, PunishmentService service, MessagesConfig messages, Logger logger) {
-        super(manager, proxy, service, messages, logger);
+    public MuteCommand(VelocityCommandManager<CommandSource> manager, ProxyServer proxy, PunishmentService service, MessagesConfig messages, TemplatesConfig templates, Logger logger) {
+        super(manager, proxy, service, messages, templates, logger);
     }
 
     @Override
     public void register() {
         manager.command(builder("mute")
-                .optional("reason", StringParser.greedyStringParser())
-                .handler(context -> punish(context, PunishmentType.MUTE, null)));
+                .required("reason", StringParser.greedyStringParser(), reasons(PunishmentType.MUTE))
+                .handler(context -> punish(context, PunishmentType.MUTE)));
     }
 }
