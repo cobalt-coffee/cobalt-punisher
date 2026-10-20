@@ -1,6 +1,7 @@
 package coffee.cobalt.punisher.common.redis.pubsub;
 
 import coffee.cobalt.punisher.common.redis.RedisConnection;
+import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -21,6 +22,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 @Getter
@@ -54,12 +57,18 @@ public final class RedisSubService implements AutoCloseable {
 
         @Override
         public void onSubscribe(String channel, int subscribedChannels) {
+            connected = true;
+            if (subscribed.getCount() == 0) {
+                injector.getInstance(PunishmentNotificationPacket.Handler.class).resync();
+            }
             subscribed.countDown();
         }
     };
 
     private final Thread subscriber;
+    private final ScheduledExecutorService pinger = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().name("CobaltPunisher-Redis-ping").daemon().factory());
     private volatile boolean running = true;
+    private volatile boolean connected;
 
     public RedisSubService(RedisConnection connection, Injector injector, String channel) {
         this(connection, injector, channel, UUID.randomUUID().toString());
@@ -83,6 +92,17 @@ public final class RedisSubService implements AutoCloseable {
                 .name("CobaltPunisher-Redis-" + channel)
                 .daemon()
                 .start(this::subscribeUntilClosed);
+
+        // Keeps the subscribe socket's 60s read timeout from firing while the channel is quiet; a dead socket still trips it.
+        pinger.scheduleWithFixedDelay(() -> {
+            // Jedis silently reopens a closed connection when written to, so a dropped subscription is left alone.
+            if (!connected) return;
+            try {
+                listener.ping();
+            } catch (RuntimeException exception) {
+                // The subscriber thread fails on the same broken connection and reconnects.
+            }
+        }, 30L, 30L, TimeUnit.SECONDS);
 
         try {
             if (!subscribed.await(5L, TimeUnit.SECONDS)) {
@@ -129,6 +149,7 @@ public final class RedisSubService implements AutoCloseable {
         if (!running) return;
 
         running = false;
+        pinger.shutdownNow();
         try {
             if (listener.isSubscribed()) {
                 listener.unsubscribe();
@@ -149,6 +170,7 @@ public final class RedisSubService implements AutoCloseable {
                     LOGGER.log(Level.ERROR, "Subscription to channel '" + channel + "' dropped, reconnecting", exception);
                 }
             }
+            connected = false;
 
             if (!running) return;
 

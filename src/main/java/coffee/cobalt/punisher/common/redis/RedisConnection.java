@@ -27,7 +27,8 @@ public class RedisConnection implements AutoCloseable {
                 .password(emptyToNull(redis.getPassword()))
                 .database(redis.getDatabase())
                 .connectionTimeoutMillis(10_000)
-                .socketTimeoutMillis(10_000);
+                .socketTimeoutMillis(10_000)
+                .blockingSocketTimeoutMillis(60_000);
 
         if (redis.isSsl()) {
             clientConfig.sslOptions(SslOptions.defaults());
@@ -38,8 +39,6 @@ public class RedisConnection implements AutoCloseable {
                 .clientConfig(clientConfig.build())
                 .poolConfig(poolConfig(redis.getPoolSize()))
                 .build();
-
-        client.ping();
     }
 
     @Override

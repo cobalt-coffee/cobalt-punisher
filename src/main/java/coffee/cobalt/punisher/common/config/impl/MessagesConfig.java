@@ -7,6 +7,7 @@ import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPac
 import coffee.cobalt.punisher.common.util.TimeUtil;
 import de.exlll.configlib.Comment;
 import de.exlll.configlib.Configuration;
+import de.exlll.configlib.PostProcess;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -163,5 +164,14 @@ public class MessagesConfig {
             case MUTE -> punishment.isPermanent() ? notifications.mute : notifications.tempmute;
             case KICK -> notifications.kick;
         };
+    }
+
+    @PostProcess
+    private void validate() {
+        try {
+            DateTimeFormatter.ofPattern(dateFormat).withZone(ZoneId.systemDefault()).format(Instant.now());
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalArgumentException("messages.yml: dateFormat: " + exception.getMessage());
+        }
     }
 }

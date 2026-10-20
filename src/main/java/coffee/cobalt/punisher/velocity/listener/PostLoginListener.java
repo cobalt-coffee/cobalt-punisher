@@ -24,6 +24,10 @@ public final class PostLoginListener {
 
         // A ban issued after LoginListener looked but before the player was registered found nobody to disconnect.
         // From here on the notification handler sees them, so one more lookup closes that gap.
+        recheck(player);
+    }
+
+    public void recheck(Player player) {
         service.describeActive(player.getUniqueId(), PunishmentType.BAN).whenComplete((ban, failure) -> {
             if (failure != null) {
                 logger.error("Could not recheck whether {} is banned", player.getUsername(), failure);

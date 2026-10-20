@@ -67,8 +67,12 @@ public abstract class PunishmentBaseCommand {
                 return CompletableFuture.completedFuture(null);
             }
 
-            return service.describe(result.punishment())
-                    .thenAccept(existing -> reply(context.sender(), messages.getCommands().getAlreadyPunished(), messages.placeholders(existing)));
+            return service.describe(result.punishment()).thenAccept(existing -> {
+                reply(context.sender(), messages.getCommands().getAlreadyPunished(), messages.placeholders(existing));
+                if (type == PunishmentType.BAN) {
+                    proxy.getPlayer(target.uuid()).ifPresent(player -> player.disconnect(messages.render(messages.playerMessage(existing.getPunishment()), messages.placeholders(existing))));
+                }
+            });
         });
 
         if (type == PunishmentType.KICK) {

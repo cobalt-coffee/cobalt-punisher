@@ -6,7 +6,9 @@ import coffee.cobalt.punisher.api.punishment.Punishment;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.config.impl.MessagesConfig;
 import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
+import coffee.cobalt.punisher.velocity.listener.PostLoginListener;
 import com.google.inject.Inject;
+import com.google.inject.Provider;
 import com.google.inject.Singleton;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
@@ -22,6 +24,15 @@ public final class VelocityPunishmentHandler implements PunishmentNotificationPa
 
     private final ProxyServer proxy;
     private final MessagesConfig messages;
+    private final Provider<PostLoginListener> postLogin;
+
+    @Override
+    public void resync() {
+        PostLoginListener listener = postLogin.get();
+        for (Player player : proxy.getAllPlayers()) {
+            listener.recheck(player);
+        }
+    }
 
     @Override
     public void handle(PunishmentNotificationPacket packet) {

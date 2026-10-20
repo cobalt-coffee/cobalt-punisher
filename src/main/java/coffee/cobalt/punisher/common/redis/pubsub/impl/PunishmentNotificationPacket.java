@@ -37,5 +37,7 @@ public class PunishmentNotificationPacket extends RedisPubSubPacket {
 
     public interface Handler {
         void handle(PunishmentNotificationPacket packet);
+
+        void resync();
     }
 }

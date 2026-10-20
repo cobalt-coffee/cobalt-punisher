@@ -16,13 +16,17 @@ import coffee.cobalt.punisher.velocity.listener.LoginListener;
 import coffee.cobalt.punisher.velocity.listener.PostLoginListener;
 import com.google.inject.Inject;
 import com.google.inject.Injector;
+import com.velocitypowered.api.event.EventHandler;
+import com.velocitypowered.api.event.ResultedEvent.ComponentResult;
 import com.velocitypowered.api.event.Subscribe;
+import com.velocitypowered.api.event.connection.LoginEvent;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
 import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.ProxyServer;
 import lombok.Getter;
+import net.kyori.adventure.text.Component;
 import org.slf4j.Logger;
 
 import java.nio.file.Path;
@@ -56,8 +60,15 @@ public class CobaltPunisherVelocity {
 
     @Subscribe
     public void onProxyInitialize(final ProxyInitializeEvent event) {
+        final EventHandler<LoginEvent> refuseAll = login -> login.setResult(ComponentResult.denied(
+                Component.text("Bans cannot be checked right now, please try again later.")));
+        proxy.getEventManager().register(instance, LoginEvent.class, refuseAll);
+
         injector = CobaltModule.createInjector(new VelocityModule(this), logger);
-        if (injector == null) return;
+        if (injector == null) {
+            logger.error("Refusing every login until the proxy is restarted with a reachable database.");
+            return;
+        }
 
         CobaltPunisherApi.register(injector.getInstance(PunishmentService.class));
 
@@ -68,8 +79,9 @@ public class CobaltPunisherVelocity {
             injector.getInstance(command).register();
         }
 
-        proxy.getEventManager().register(this, injector.getInstance(LoginListener.class));
-        proxy.getEventManager().register(this, injector.getInstance(PostLoginListener.class));
+        proxy.getEventManager().register(instance, injector.getInstance(LoginListener.class));
+        proxy.getEventManager().register(instance, injector.getInstance(PostLoginListener.class));
+        proxy.getEventManager().unregister(instance, refuseAll);
     }
 
     @Subscribe
