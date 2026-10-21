@@ -1,16 +1,15 @@
 package coffee.cobalt.punisher.common.redis.pubsub;
 
 import coffee.cobalt.punisher.common.redis.RedisConnection;
-import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonDeserializer;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonSerializer;
-import com.google.inject.Injector;
 import lombok.Getter;
 import redis.clients.jedis.JedisPubSub;
 
@@ -25,23 +24,22 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 @Getter
 public final class RedisSubService implements AutoCloseable {
 
     private static final Logger LOGGER = System.getLogger("EuropeMC-Redis");
 
-    @Getter
-    private static RedisSubService instance;
     private final RedisConnection connection;
-    private final Injector injector;
+    private final Runnable resync;
 
     private final Gson gson = new GsonBuilder()
             .registerTypeAdapter(Instant.class, (JsonSerializer<Instant>) (instant, type, context) -> new JsonPrimitive(instant.toEpochMilli()))
             .registerTypeAdapter(Instant.class, (JsonDeserializer<Instant>) (json, type, context) -> Instant.ofEpochMilli(json.getAsLong()))
             .create();
-    private final Map<String, Class<? extends RedisPubSubPacket>> types = new ConcurrentHashMap<>();
-    private final Map<Class<? extends RedisPubSubPacket>, String> names = new ConcurrentHashMap<>();
+    private final Map<String, Consumer<JsonElement>> handlers = new ConcurrentHashMap<>();
+    private final Map<Class<?>, String> names = new ConcurrentHashMap<>();
 
     @Getter
     private final String channel;
@@ -59,7 +57,7 @@ public final class RedisSubService implements AutoCloseable {
         public void onSubscribe(String channel, int subscribedChannels) {
             connected = true;
             if (subscribed.getCount() == 0) {
-                injector.getInstance(PunishmentNotificationPacket.Handler.class).resync();
+                resync.run();
             }
             subscribed.countDown();
         }
@@ -70,11 +68,11 @@ public final class RedisSubService implements AutoCloseable {
     private volatile boolean running = true;
     private volatile boolean connected;
 
-    public RedisSubService(RedisConnection connection, Injector injector, String channel) {
-        this(connection, injector, channel, UUID.randomUUID().toString());
+    public RedisSubService(RedisConnection connection, String channel, Runnable resync) {
+        this(connection, channel, UUID.randomUUID().toString(), resync);
     }
 
-    public RedisSubService(RedisConnection connection, Injector injector, String channel, String source) {
+    public RedisSubService(RedisConnection connection, String channel, String source, Runnable resync) {
         if (channel.isBlank()) {
             throw new IllegalArgumentException("channel must not be blank");
         }
@@ -83,11 +81,10 @@ public final class RedisSubService implements AutoCloseable {
         }
 
         this.connection = connection;
-        this.injector = injector;
         this.channel = channel;
         this.source = source;
+        this.resync = resync;
 
-        instance = this;
         subscriber = Thread.ofPlatform()
                 .name("CobaltPunisher-Redis-" + channel)
                 .daemon()
@@ -114,21 +111,21 @@ public final class RedisSubService implements AutoCloseable {
     }
 
     @CanIgnoreReturnValue
-    public RedisSubService register(String name, Class<? extends RedisPubSubPacket> type) {
+    public <T> RedisSubService register(String name, Class<T> type, Consumer<? super T> handler) {
         if (name.isBlank()) {
             throw new IllegalArgumentException("name must not be blank");
         }
 
-        final Class<? extends RedisPubSubPacket> registered = types.putIfAbsent(name, type);
-        if (registered != null && registered != type) {
-            throw new IllegalStateException("Packet name '" + name + "' is already taken by " + registered.getName());
+        if (handlers.putIfAbsent(name, json -> handler.accept(gson.fromJson(json, type))) != null) {
+            throw new IllegalStateException("Packet name '" + name + "' is already registered");
         }
 
         names.put(type, name);
         return this;
     }
 
-    public long publish(RedisPubSubPacket packet) {
+    // returns the amount of servers that received the packet
+    public long publish(Object packet) {
         if (!running) {
             throw new IllegalStateException("This service has been closed");
         }
@@ -138,10 +135,12 @@ public final class RedisSubService implements AutoCloseable {
             throw new IllegalStateException(packet.getClass().getName() + " has not been registered");
         }
 
-        packet.setName(name);
-        packet.setSource(source);
+        final JsonObject envelope = new JsonObject();
+        envelope.addProperty("name", name);
+        envelope.addProperty("source", source);
+        envelope.add("packet", gson.toJsonTree(packet));
 
-        return connection.getClient().publish(channel, gson.toJson(packet));
+        return connection.getClient().publish(channel, gson.toJson(envelope));
     }
 
     @Override
@@ -185,15 +184,13 @@ public final class RedisSubService implements AutoCloseable {
 
     private void receive(String message) {
         try {
-            final JsonObject json = JsonParser.parseString(message).getAsJsonObject();
-            final Class<? extends RedisPubSubPacket> type = types.get(json.get("name").getAsString());
-            if (type == null) return;
+            final JsonObject envelope = JsonParser.parseString(message).getAsJsonObject();
+            if (source.equals(envelope.get("source").getAsString())) return;
 
-            final RedisPubSubPacket packet = gson.fromJson(json, type);
-            if (source.equals(packet.getSource())) return;
+            final Consumer<JsonElement> handler = handlers.get(envelope.get("name").getAsString());
+            if (handler == null) return;
 
-            injector.injectMembers(packet);
-            packet.onReceive();
+            handler.accept(envelope.get("packet"));
         } catch (RuntimeException exception) {
             LOGGER.log(Level.ERROR, "Failed to handle a packet on channel '" + channel + "'", exception);
         }

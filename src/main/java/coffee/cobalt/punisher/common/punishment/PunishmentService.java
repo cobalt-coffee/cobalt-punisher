@@ -7,6 +7,7 @@ import coffee.cobalt.punisher.api.punishment.Punishment;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.config.impl.PunisherConfig;
 import coffee.cobalt.punisher.common.config.impl.TemplatesConfig;
+import coffee.cobalt.punisher.common.redis.pubsub.RedisSubService;
 import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
 import coffee.cobalt.punisher.common.storage.DatabaseExecutor;
 import coffee.cobalt.punisher.common.storage.TransactionalOrchestrator;
@@ -41,15 +42,17 @@ public class PunishmentService implements CobaltPunisherApi {
     private final ExecutorService executor;
     private final TransactionalOrchestrator orchestrator;
     private final PunishmentNotificationPacket.Handler handler;
+    private final RedisSubService redis;
 
     @Inject
-    public PunishmentService(PunishmentRepository punishments, PunisherConfig config, TemplatesConfig templates, @DatabaseExecutor ExecutorService executor, TransactionalOrchestrator orchestrator, PunishmentNotificationPacket.Handler handler) {
+    public PunishmentService(PunishmentRepository punishments, PunisherConfig config, TemplatesConfig templates, @DatabaseExecutor ExecutorService executor, TransactionalOrchestrator orchestrator, PunishmentNotificationPacket.Handler handler, RedisSubService redis) {
         this.punishments = punishments;
         this.config = config;
         this.templates = templates;
         this.executor = executor;
         this.orchestrator = orchestrator;
         this.handler = handler;
+        this.redis = redis;
     }
 
     @Override
@@ -176,7 +179,7 @@ public class PunishmentService implements CobaltPunisherApi {
 
         handler.handle(packet);
         try {
-            packet.publish();
+            redis.publish(packet);
         } catch (RuntimeException exception) {
             LOGGER.log(Level.ERROR, "Stored " + punishment.type() + " " + punishment.id() + " but could not tell the other servers about it", exception);
         }
