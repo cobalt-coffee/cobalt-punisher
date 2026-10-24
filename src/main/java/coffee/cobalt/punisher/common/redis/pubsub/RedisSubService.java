@@ -11,10 +11,9 @@ import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonSerializer;
 import lombok.Getter;
+import org.slf4j.Logger;
 import redis.clients.jedis.JedisPubSub;
 
-import java.lang.System.Logger;
-import java.lang.System.Logger.Level;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
@@ -29,10 +28,9 @@ import java.util.function.Consumer;
 @Getter
 public final class RedisSubService implements AutoCloseable {
 
-    private static final Logger LOGGER = System.getLogger("EuropeMC-Redis");
-
     private final RedisConnection connection;
     private final Runnable resync;
+    private final Logger logger;
 
     private final Gson gson = new GsonBuilder()
             .registerTypeAdapter(Instant.class, (JsonSerializer<Instant>) (instant, type, context) -> new JsonPrimitive(instant.toEpochMilli()))
@@ -68,11 +66,11 @@ public final class RedisSubService implements AutoCloseable {
     private volatile boolean running = true;
     private volatile boolean connected;
 
-    public RedisSubService(RedisConnection connection, String channel, Runnable resync) {
-        this(connection, channel, UUID.randomUUID().toString(), resync);
+    public RedisSubService(RedisConnection connection, String channel, Runnable resync, Logger logger) {
+        this(connection, channel, UUID.randomUUID().toString(), resync, logger);
     }
 
-    public RedisSubService(RedisConnection connection, String channel, String source, Runnable resync) {
+    public RedisSubService(RedisConnection connection, String channel, String source, Runnable resync, Logger logger) {
         if (channel.isBlank()) {
             throw new IllegalArgumentException("channel must not be blank");
         }
@@ -84,6 +82,7 @@ public final class RedisSubService implements AutoCloseable {
         this.channel = channel;
         this.source = source;
         this.resync = resync;
+        this.logger = logger;
 
         subscriber = Thread.ofPlatform()
                 .name("CobaltPunisher-Redis-" + channel)
@@ -103,7 +102,7 @@ public final class RedisSubService implements AutoCloseable {
 
         try {
             if (!subscribed.await(5L, TimeUnit.SECONDS)) {
-                LOGGER.log(Level.WARNING, "Channel '" + channel + "' is not subscribed yet, packets sent right now are lost");
+                logger.warn("Channel '{}' is not subscribed yet, packets sent right now are lost", channel);
             }
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
@@ -124,7 +123,7 @@ public final class RedisSubService implements AutoCloseable {
         return this;
     }
 
-    // returns the amount of servers that received the packet
+    @CanIgnoreReturnValue
     public long publish(Object packet) {
         if (!running) {
             throw new IllegalStateException("This service has been closed");
@@ -154,7 +153,7 @@ public final class RedisSubService implements AutoCloseable {
                 listener.unsubscribe();
             }
         } catch (RuntimeException exception) {
-            LOGGER.log(Level.ERROR, "Failed to unsubscribe from channel '" + channel + "'", exception);
+            logger.error("Failed to unsubscribe from channel '{}'", channel, exception);
         }
 
         subscriber.interrupt();
@@ -166,7 +165,7 @@ public final class RedisSubService implements AutoCloseable {
                 connection.getClient().subscribe(listener, channel);
             } catch (RuntimeException exception) {
                 if (running) {
-                    LOGGER.log(Level.ERROR, "Subscription to channel '" + channel + "' dropped, reconnecting", exception);
+                    logger.error("Subscription to channel '{}' dropped, reconnecting", channel, exception);
                 }
             }
             connected = false;
@@ -192,7 +191,7 @@ public final class RedisSubService implements AutoCloseable {
 
             handler.accept(envelope.get("packet"));
         } catch (RuntimeException exception) {
-            LOGGER.log(Level.ERROR, "Failed to handle a packet on channel '" + channel + "'", exception);
+            logger.error("Failed to handle a packet on channel '{}'", channel, exception);
         }
     }
 }
