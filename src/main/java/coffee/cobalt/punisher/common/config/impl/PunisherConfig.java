@@ -1,13 +1,11 @@
 package coffee.cobalt.punisher.common.config.impl;
 
-import coffee.cobalt.punisher.common.config.ConfigurationFile;
 import de.exlll.configlib.Comment;
 import de.exlll.configlib.Configuration;
 import lombok.Getter;
 
 @Getter
 @Configuration
-@ConfigurationFile("config.yml")
 @SuppressWarnings("FieldMayBeFinal")
 public class PunisherConfig {
 

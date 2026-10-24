@@ -29,7 +29,7 @@ public class CobaltModule extends AbstractModule {
 
     @Override
     public void configure() {
-        install(new ConfigModule(CobaltModule.class, dataDirectory));
+        install(new ConfigModule(dataDirectory));
         install(new DatabaseModule());
         install(new RedisModule());
         install(new PunishmentModule());

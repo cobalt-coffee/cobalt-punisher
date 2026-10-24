@@ -1,6 +1,5 @@
 package coffee.cobalt.punisher.common.config.impl;
 
-import coffee.cobalt.punisher.common.config.ConfigurationFile;
 import de.exlll.configlib.Comment;
 import de.exlll.configlib.Configuration;
 import lombok.Getter;
@@ -11,7 +10,6 @@ import java.util.Locale;
 
 @Getter
 @Configuration
-@ConfigurationFile("database.yml")
 @SuppressWarnings("FieldMayBeFinal")
 public class DatabaseConfig {
 

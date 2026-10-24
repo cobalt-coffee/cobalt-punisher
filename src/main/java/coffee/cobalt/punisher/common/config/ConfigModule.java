@@ -1,22 +1,18 @@
 package coffee.cobalt.punisher.common.config;
 
 import com.google.inject.AbstractModule;
+import lombok.AllArgsConstructor;
 
 import java.nio.file.Path;
 
+@AllArgsConstructor
 public final class ConfigModule extends AbstractModule {
 
-    private final Class<?> anchor;
     private final Path dataDirectory;
-
-    public ConfigModule(Class<?> anchor, Path dataDirectory) {
-        this.anchor = anchor;
-        this.dataDirectory = dataDirectory;
-    }
 
     @Override
     protected void configure() {
-        ConfigStore store = new ConfigStore(new ConfigClassFinder(anchor), dataDirectory);
+        ConfigStore store = new ConfigStore(dataDirectory);
         bind(ConfigStore.class).toInstance(store);
         store.types().forEach(type -> bindConfig(type, store));
     }
