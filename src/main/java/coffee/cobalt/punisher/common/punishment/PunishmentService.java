@@ -16,6 +16,7 @@ import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -33,6 +34,8 @@ import java.util.function.Supplier;
 @Singleton
 public class PunishmentService implements CobaltPunisherApi {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(PunishmentService.class);
+
     private final PunishmentRepository punishments;
     private final PunisherConfig config;
     private final TemplatesConfig templates;
@@ -40,10 +43,9 @@ public class PunishmentService implements CobaltPunisherApi {
     private final TransactionalOrchestrator orchestrator;
     private final PunishmentNotificationPacket.Handler handler;
     private final RedisSubService redis;
-    private final Logger logger;
 
     @Inject
-    public PunishmentService(PunishmentRepository punishments, PunisherConfig config, TemplatesConfig templates, @DatabaseExecutor ExecutorService executor, TransactionalOrchestrator orchestrator, PunishmentNotificationPacket.Handler handler, RedisSubService redis, Logger logger) {
+    public PunishmentService(PunishmentRepository punishments, PunisherConfig config, TemplatesConfig templates, @DatabaseExecutor ExecutorService executor, TransactionalOrchestrator orchestrator, PunishmentNotificationPacket.Handler handler, RedisSubService redis) {
         this.punishments = punishments;
         this.config = config;
         this.templates = templates;
@@ -51,7 +53,6 @@ public class PunishmentService implements CobaltPunisherApi {
         this.orchestrator = orchestrator;
         this.handler = handler;
         this.redis = redis;
-        this.logger = logger;
     }
 
     @Override
@@ -153,7 +154,7 @@ public class PunishmentService implements CobaltPunisherApi {
     public CompletableFuture<Void> recordPlayer(UUID uuid, String name) {
         return CompletableFuture.runAsync(() -> punishments.upsertPlayer(uuid, name, Instant.now()), executor)
                 .exceptionally(failure -> {
-                    logger.error("Could not remember that {} is now called {}", uuid, name, failure);
+                    LOGGER.error("Could not remember that {} is now called {}", uuid, name, failure);
                     return null;
                 });
     }
@@ -180,7 +181,7 @@ public class PunishmentService implements CobaltPunisherApi {
         try {
             redis.publish(packet);
         } catch (RuntimeException exception) {
-            logger.error("Stored {} {} but could not tell the other servers about it", punishment.type(), punishment.id(), exception);
+            LOGGER.error("Stored {} {} but could not tell the other servers about it", punishment.type(), punishment.id(), exception);
         }
     }
 

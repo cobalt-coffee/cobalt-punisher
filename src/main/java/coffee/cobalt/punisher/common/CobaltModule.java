@@ -16,6 +16,7 @@ import lombok.AllArgsConstructor;
 import org.flywaydb.core.api.FlywayException;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import redis.clients.jedis.exceptions.JedisException;
 
 import java.nio.file.Path;
@@ -24,6 +25,8 @@ import java.util.Set;
 
 @AllArgsConstructor
 public class CobaltModule extends AbstractModule {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(CobaltModule.class);
 
     private final Path dataDirectory;
 
@@ -35,7 +38,7 @@ public class CobaltModule extends AbstractModule {
         install(new PunishmentModule());
     }
 
-    public static @Nullable Injector createInjector(Module platformModule, Logger logger) {
+    public static @Nullable Injector createInjector(Module platformModule) {
         try {
             return Guice.createInjector(Stage.PRODUCTION, platformModule);
         } catch (CreationException exception) {
@@ -50,8 +53,8 @@ public class CobaltModule extends AbstractModule {
                 failures.add(cause.getMessage());
             }
 
-            logger.error("CobaltPunisher is disabled: its SQL database or Redis could not be set up, check database.yml.");
-            failures.forEach(failure -> logger.error("  {}", failure));
+            LOGGER.error("CobaltPunisher is disabled: its SQL database or Redis could not be set up, check database.yml.");
+            failures.forEach(failure -> LOGGER.error("  {}", failure));
             return null;
         }
     }

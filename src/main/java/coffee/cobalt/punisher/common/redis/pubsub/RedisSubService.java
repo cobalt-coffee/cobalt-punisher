@@ -12,6 +12,7 @@ import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonSerializer;
 import lombok.Getter;
 import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import redis.clients.jedis.JedisPubSub;
 
 import java.time.Duration;
@@ -28,9 +29,10 @@ import java.util.function.Consumer;
 @Getter
 public final class RedisSubService implements AutoCloseable {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(RedisSubService.class);
+
     private final RedisConnection connection;
     private final Runnable resync;
-    private final Logger logger;
 
     private final Gson gson = new GsonBuilder()
             .registerTypeAdapter(Instant.class, (JsonSerializer<Instant>) (instant, type, context) -> new JsonPrimitive(instant.toEpochMilli()))
@@ -66,11 +68,11 @@ public final class RedisSubService implements AutoCloseable {
     private volatile boolean running = true;
     private volatile boolean connected;
 
-    public RedisSubService(RedisConnection connection, String channel, Runnable resync, Logger logger) {
-        this(connection, channel, UUID.randomUUID().toString(), resync, logger);
+    public RedisSubService(RedisConnection connection, String channel, Runnable resync) {
+        this(connection, channel, UUID.randomUUID().toString(), resync);
     }
 
-    public RedisSubService(RedisConnection connection, String channel, String source, Runnable resync, Logger logger) {
+    public RedisSubService(RedisConnection connection, String channel, String source, Runnable resync) {
         if (channel.isBlank()) {
             throw new IllegalArgumentException("channel must not be blank");
         }
@@ -82,7 +84,6 @@ public final class RedisSubService implements AutoCloseable {
         this.channel = channel;
         this.source = source;
         this.resync = resync;
-        this.logger = logger;
 
         subscriber = Thread.ofPlatform()
                 .name("CobaltPunisher-Redis-" + channel)
@@ -102,7 +103,7 @@ public final class RedisSubService implements AutoCloseable {
 
         try {
             if (!subscribed.await(5L, TimeUnit.SECONDS)) {
-                logger.warn("Channel '{}' is not subscribed yet, packets sent right now are lost", channel);
+                LOGGER.warn("Channel '{}' is not subscribed yet, packets sent right now are lost", channel);
             }
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
@@ -153,7 +154,7 @@ public final class RedisSubService implements AutoCloseable {
                 listener.unsubscribe();
             }
         } catch (RuntimeException exception) {
-            logger.error("Failed to unsubscribe from channel '{}'", channel, exception);
+            LOGGER.error("Failed to unsubscribe from channel '{}'", channel, exception);
         }
 
         subscriber.interrupt();
@@ -165,7 +166,7 @@ public final class RedisSubService implements AutoCloseable {
                 connection.getClient().subscribe(listener, channel);
             } catch (RuntimeException exception) {
                 if (running) {
-                    logger.error("Subscription to channel '{}' dropped, reconnecting", channel, exception);
+                    LOGGER.error("Subscription to channel '{}' dropped, reconnecting", channel, exception);
                 }
             }
             connected = false;
@@ -191,7 +192,7 @@ public final class RedisSubService implements AutoCloseable {
 
             handler.accept(envelope.get("packet"));
         } catch (RuntimeException exception) {
-            logger.error("Failed to handle a packet on channel '{}'", channel, exception);
+            LOGGER.error("Failed to handle a packet on channel '{}'", channel, exception);
         }
     }
 }

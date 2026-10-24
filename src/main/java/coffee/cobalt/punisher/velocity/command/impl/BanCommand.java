@@ -10,13 +10,12 @@ import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.ProxyServer;
 import org.incendo.cloud.parser.standard.StringParser;
 import org.incendo.cloud.velocity.VelocityCommandManager;
-import org.slf4j.Logger;
 
 public final class BanCommand extends PunishmentBaseCommand {
 
     @Inject
-    public BanCommand(VelocityCommandManager<CommandSource> manager, ProxyServer proxy, PunishmentService service, MessagesConfig messages, TemplatesConfig templates, Logger logger) {
-        super(manager, proxy, service, messages, templates, logger);
+    public BanCommand(VelocityCommandManager<CommandSource> manager, ProxyServer proxy, PunishmentService service, MessagesConfig messages, TemplatesConfig templates) {
+        super(manager, proxy, service, messages, templates);
     }
 
     @Override

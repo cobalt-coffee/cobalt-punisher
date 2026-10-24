@@ -28,7 +28,7 @@ public class CobaltPunisherBukkit extends JavaPlugin {
         instance = this;
         InvUI.getInstance().setPlugin(instance);
 
-        injector = CobaltModule.createInjector(new BukkitModule(instance), getSLF4JLogger());
+        injector = CobaltModule.createInjector(new BukkitModule(instance));
         if (injector == null) {
             getServer().getPluginManager().disablePlugin(instance);
             return;

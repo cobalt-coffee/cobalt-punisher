@@ -9,13 +9,15 @@ import com.velocitypowered.api.event.connection.PostLoginEvent;
 import com.velocitypowered.api.proxy.Player;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public final class PostLoginListener {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(PostLoginListener.class);
+
     private final PunishmentService service;
     private final MessagesConfig messages;
-    private final Logger logger;
 
     @Subscribe
     public void onPostLogin(PostLoginEvent event) {
@@ -30,7 +32,7 @@ public final class PostLoginListener {
     public void recheck(Player player) {
         service.describeActive(player.getUniqueId(), PunishmentType.BAN).whenComplete((ban, failure) -> {
             if (failure != null) {
-                logger.error("Could not recheck whether {} is banned", player.getUsername(), failure);
+                LOGGER.error("Could not recheck whether {} is banned", player.getUsername(), failure);
                 return;
             }
 

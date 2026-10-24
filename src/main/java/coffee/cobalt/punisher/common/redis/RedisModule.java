@@ -6,7 +6,6 @@ import com.google.inject.AbstractModule;
 import com.google.inject.Injector;
 import com.google.inject.Provides;
 import com.google.inject.Singleton;
-import org.slf4j.Logger;
 
 public final class RedisModule extends AbstractModule {
 
@@ -17,8 +16,8 @@ public final class RedisModule extends AbstractModule {
 
     @Provides
     @Singleton
-    public RedisSubService redisSubService(RedisConnection connection, PunishmentNotificationPacket.Handler handler, Logger logger) {
-        final RedisSubService redisSubService = new RedisSubService(connection, "cobalt-punisher", handler::resync, logger);
+    public RedisSubService redisSubService(RedisConnection connection, PunishmentNotificationPacket.Handler handler) {
+        final RedisSubService redisSubService = new RedisSubService(connection, "cobalt-punisher", handler::resync);
 
         redisSubService.register("punishment-notification", PunishmentNotificationPacket.class, handler::handle);
 

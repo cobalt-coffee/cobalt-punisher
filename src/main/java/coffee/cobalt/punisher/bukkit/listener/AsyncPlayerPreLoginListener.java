@@ -1,7 +1,6 @@
 package coffee.cobalt.punisher.bukkit.listener;
 
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
-import coffee.cobalt.punisher.bukkit.CobaltPunisherBukkit;
 import coffee.cobalt.punisher.bukkit.punishment.MuteCache;
 import coffee.cobalt.punisher.common.punishment.PunishmentService;
 import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
@@ -11,6 +10,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -19,7 +20,8 @@ import java.util.concurrent.CompletableFuture;
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public final class AsyncPlayerPreLoginListener implements Listener {
 
-    private final CobaltPunisherBukkit plugin;
+    private static final Logger LOGGER = LoggerFactory.getLogger(AsyncPlayerPreLoginListener.class);
+
     private final PunishmentService service;
     private final MuteCache mutes;
 
@@ -28,7 +30,7 @@ public final class AsyncPlayerPreLoginListener implements Listener {
 
         return service.describeActive(player, PunishmentType.MUTE)
                 .exceptionally(failure -> {
-                    plugin.getSLF4JLogger().error("Could not load the mute of {}, letting them chat until they rejoin", player, failure);
+                    LOGGER.error("Could not load the mute of {}, letting them chat until they rejoin", player, failure);
                     return Optional.empty();
                 })
                 .thenAccept(mute::complete);
