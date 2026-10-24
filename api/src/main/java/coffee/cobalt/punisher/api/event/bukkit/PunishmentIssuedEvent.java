@@ -7,15 +7,24 @@ import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 
-// Called async on every server, wherever the punishment was issued. Not cancellable: it is already in force.
+/**
+ * Called once on every server for each new punishment, kicks included, whichever server issued it.
+ * The punishment is already in force when this runs, so the event can't be cancelled.
+ * <p>
+ * It is called asynchronously on CobaltPunisher's database or Redis thread. Keep listeners quick,
+ * because a slow one holds that thread up.
+ */
 @Getter
 public class PunishmentIssuedEvent extends Event {
 
     private static final HandlerList HANDLERS = new HandlerList();
 
     private final Punishment punishment;
+    // The player's last known name, or their UUID as a string if they never joined through the proxy
     private final String targetName;
+    // Null when the console issued it, otherwise the staff member's last known name or their UUID as a string
     private final @Nullable String issuerName;
 
     @ApiStatus.Internal
@@ -27,7 +36,7 @@ public class PunishmentIssuedEvent extends Event {
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NonNull HandlerList getHandlers() {
         return HANDLERS;
     }
 

@@ -6,6 +6,10 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
+ * A snapshot of one punishment as the database held it when you got it. It doesn't change when the
+ * punishment is lifted later, so ask {@link coffee.cobalt.punisher.api.CobaltPunisherApi#activePunishment}
+ * when you need the current state.
+ *
  * @param id snowflake-style identifier, unique across servers
  * @param target the punished player
  * @param issuer the staff member who issued it, or null for console
@@ -36,10 +40,15 @@ public record Punishment(
         return revokedAt != null;
     }
 
+    // Compares against the current time, so the answer can change while you hold this object
     public boolean hasExpired() {
         return expiresAt != null && !expiresAt.isAfter(Instant.now());
     }
 
+    /**
+     * Whether the punishment is in force. Expiry is checked live, but a lift that happened after this
+     * snapshot was taken is not seen here.
+     */
     public boolean isActive() {
         return type != PunishmentType.KICK && !isRevoked() && !hasExpired();
     }

@@ -1,5 +1,10 @@
 package coffee.cobalt.punisher.api.punishment;
 
+/**
+ * What {@link coffee.cobalt.punisher.api.CobaltPunisherApi#punish} did.
+ *
+ * @param punishment the new punishment if it was issued, otherwise the one already in force
+ */
 public record PunishResult(Status status, Punishment punishment) {
 
     public static PunishResult issued(Punishment punishment) {
@@ -12,6 +17,6 @@ public record PunishResult(Status status, Punishment punishment) {
 
     public enum Status {
         ISSUED,
-        ALREADY_PUNISHED
+        ALREADY_PUNISHED // The target already had a punishment of this type in force, so nothing was stored
     }
 }
