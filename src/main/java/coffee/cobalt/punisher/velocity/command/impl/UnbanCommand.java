@@ -9,13 +9,12 @@ import com.google.inject.Inject;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.ProxyServer;
 import org.incendo.cloud.velocity.VelocityCommandManager;
-import org.slf4j.Logger;
 
 public final class UnbanCommand extends PunishmentBaseCommand {
 
     @Inject
-    public UnbanCommand(VelocityCommandManager<CommandSource> manager, ProxyServer proxy, PunishmentService service, MessagesConfig messages, TemplatesConfig templates, Logger logger) {
-        super(manager, proxy, service, messages, templates, logger);
+    public UnbanCommand(VelocityCommandManager<CommandSource> manager, ProxyServer proxy, PunishmentService service, MessagesConfig messages, TemplatesConfig templates) {
+        super(manager, proxy, service, messages, templates);
     }
 
     @Override

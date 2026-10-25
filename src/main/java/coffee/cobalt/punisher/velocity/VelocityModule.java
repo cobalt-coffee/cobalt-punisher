@@ -13,7 +13,6 @@ import org.incendo.cloud.SenderMapper;
 import org.incendo.cloud.execution.ExecutionCoordinator;
 import org.incendo.cloud.minecraft.extras.MinecraftExceptionHandler;
 import org.incendo.cloud.velocity.VelocityCommandManager;
-import org.slf4j.Logger;
 
 @AllArgsConstructor
 public class VelocityModule extends AbstractModule {
@@ -24,7 +23,6 @@ public class VelocityModule extends AbstractModule {
     public void configure() {
         bind(CobaltPunisherVelocity.class).toInstance(plugin);
         bind(ProxyServer.class).toInstance(plugin.getProxy());
-        bind(Logger.class).toInstance(plugin.getLogger());
 
         // The proxy is the one place that sees every player, so it disconnects and announces.
         bind(PunishmentNotificationPacket.Handler.class).to(VelocityPunishmentHandler.class);

@@ -14,9 +14,24 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
-// Futures complete on CobaltPunisher's database threads: never join() them on the main thread.
+/**
+ * This API works the same from Paper and Velocity plugins. Punishments are stored in the database the whole
+ * network shares, so a ban issued here applies on every server, and every server fires the issued
+ * or revoked event for it.
+ * <p>
+ * The futures complete on CobaltPunisher's database threads. Never {@code join()} one on the main
+ * thread, and switch to your server's scheduler before touching game state.
+ * <p>
+ * A punishment is in force when {@link Punishment#isActive()} says so: it was not lifted, has not
+ * run out, and is not a kick. Kicks are only kept for the history.
+ */
 public interface CobaltPunisherApi {
 
+    /**
+     * Declare a dependency on CobaltPunisher so it is enabled before you call this.
+     *
+     * @throws IllegalStateException if CobaltPunisher is not enabled
+     */
     static CobaltPunisherApi get() {
         CobaltPunisherApi api = Holder.instance;
         if (api == null) {
@@ -35,22 +50,60 @@ public interface CobaltPunisherApi {
         Holder.instance = null;
     }
 
-    // The reason must be one of reasons(type); a null issuer means console. Returns the punishment already in force, if any.
+    /**
+     * The duration comes from the reason's template in {@code templates.yml}. A first offence gets
+     * the first duration listed there, a second offence the second, and the last one repeats after
+     * that. Earlier punishments that were lifted don't count as offences. Kicks have no duration.
+     * The proxy disconnects banned and kicked players, so you don't have to.
+     *
+     * @param issuer the staff member, or null for console
+     * @param reason one of {@link #reasons(PunishmentType)}, matched case-insensitively. The
+     *               punishment stores the spelling from the config.
+     * @return {@code ISSUED} with the new punishment, or {@code ALREADY_PUNISHED} with the one
+     *         already in force, in which case nothing is stored. Kicks always come back issued.
+     * @throws IllegalArgumentException if no template of this type has that reason. It is thrown
+     *                                  by this call, not through the future.
+     */
     CompletableFuture<PunishResult> punish(UUID target, @Nullable UUID issuer, PunishmentType type, String reason);
 
+    /**
+     * @param revoker the staff member lifting it, or null for console
+     * @return the lifted punishment, or empty if the target had nothing of this type in force
+     */
     CompletableFuture<Optional<Punishment>> revoke(UUID target, PunishmentType type, @Nullable UUID revoker);
 
+    /**
+     * @return the target's punishment of this type that is in force, or empty. Always empty for kicks.
+     */
     CompletableFuture<Optional<Punishment>> activePunishment(UUID target, PunishmentType type);
 
+    /**
+     * @return the target's punishments that are in force, newest first, at most one per type
+     */
     CompletableFuture<List<Punishment>> activePunishments(UUID target);
 
+    /**
+     * @return everything the target was ever punished with, newest first, including kicks and
+     *         punishments that were lifted or ran out
+     */
     CompletableFuture<List<Punishment>> history(UUID target);
 
-    // Only knows players who joined through the proxy at least once.
+    /**
+     * The lookup ignores case. Only players who joined through the proxy at least once are known,
+     * and if several accounts went by this name, the one that logged in most recently wins.
+     */
     CompletableFuture<Optional<KnownPlayer>> findPlayer(String name);
 
+    /**
+     * @return the name each player last joined with. Players who never joined through the proxy
+     *         are missing from the map.
+     */
     CompletableFuture<Map<UUID, String>> playerNames(Collection<UUID> uuids);
 
+    /**
+     * @return the reasons in {@code templates.yml} this type can be issued for, spelled as
+     *         configured. {@link #punish} accepts nothing else.
+     */
     List<String> reasons(PunishmentType type);
 
     @ApiStatus.Internal

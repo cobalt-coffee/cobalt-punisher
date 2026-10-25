@@ -19,6 +19,7 @@ import org.incendo.cloud.parser.standard.StringParser;
 import org.incendo.cloud.suggestion.SuggestionProvider;
 import org.incendo.cloud.velocity.VelocityCommandManager;
 import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.Locale;
 import java.util.Optional;
@@ -29,12 +30,13 @@ import java.util.function.Function;
 @RequiredArgsConstructor(access = AccessLevel.PROTECTED)
 public abstract class PunishmentBaseCommand {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(PunishmentBaseCommand.class);
+
     protected final VelocityCommandManager<CommandSource> manager;
     protected final ProxyServer proxy;
     protected final PunishmentService service;
     protected final MessagesConfig messages;
     protected final TemplatesConfig templates;
-    protected final Logger logger;
 
     public abstract void register();
 
@@ -113,7 +115,7 @@ public abstract class PunishmentBaseCommand {
                     return CompletableFuture.completedFuture(null);
                 }))
                 .exceptionally(exception -> {
-                    logger.error("A punishment command of {} failed", context.sender() instanceof Player player ? player.getUsername() : "the console", exception);
+                    LOGGER.error("A punishment command of {} failed", context.sender() instanceof Player player ? player.getUsername() : "the console", exception);
                     reply(context.sender(), messages.getCommands().getFailed());
                     return null;
                 });

@@ -15,9 +15,9 @@ import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-import java.lang.System.Logger;
-import java.lang.System.Logger.Level;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -34,7 +34,7 @@ import java.util.function.Supplier;
 @Singleton
 public class PunishmentService implements CobaltPunisherApi {
 
-    private static final Logger LOGGER = System.getLogger("CobaltPunisher");
+    private static final Logger LOGGER = LoggerFactory.getLogger(PunishmentService.class);
 
     private final PunishmentRepository punishments;
     private final PunisherConfig config;
@@ -154,7 +154,7 @@ public class PunishmentService implements CobaltPunisherApi {
     public CompletableFuture<Void> recordPlayer(UUID uuid, String name) {
         return CompletableFuture.runAsync(() -> punishments.upsertPlayer(uuid, name, Instant.now()), executor)
                 .exceptionally(failure -> {
-                    LOGGER.log(Level.ERROR, "Could not remember that " + uuid + " is now called " + name, failure);
+                    LOGGER.error("Could not remember that {} is now called {}", uuid, name, failure);
                     return null;
                 });
     }
@@ -181,7 +181,7 @@ public class PunishmentService implements CobaltPunisherApi {
         try {
             redis.publish(packet);
         } catch (RuntimeException exception) {
-            LOGGER.log(Level.ERROR, "Stored " + punishment.type() + " " + punishment.id() + " but could not tell the other servers about it", exception);
+            LOGGER.error("Stored {} {} but could not tell the other servers about it", punishment.type(), punishment.id(), exception);
         }
     }
 

@@ -1,7 +1,6 @@
 package coffee.cobalt.punisher.common.config.impl;
 
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
-import coffee.cobalt.punisher.common.config.ConfigurationFile;
 import coffee.cobalt.punisher.common.util.TimeUtil;
 import de.exlll.configlib.Comment;
 import de.exlll.configlib.Configuration;
@@ -19,7 +18,6 @@ import java.util.Optional;
 
 @Getter
 @Configuration
-@ConfigurationFile("templates.yml")
 @SuppressWarnings("FieldMayBeFinal")
 public class TemplatesConfig {
 

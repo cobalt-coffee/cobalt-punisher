@@ -10,19 +10,21 @@ import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.LoginEvent;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public final class LoginListener {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(LoginListener.class);
+
     private final PunishmentService service;
     private final MessagesConfig messages;
-    private final Logger logger;
 
     @Subscribe
     public EventTask onLogin(LoginEvent event) {
         return EventTask.resumeWhenComplete(service.describeActive(event.getPlayer().getUniqueId(), PunishmentType.BAN).handle((ban, failure) -> {
             if (failure != null) {
-                logger.error("Could not check whether {} is banned, refusing the login", event.getPlayer().getUsername(), failure);
+                LOGGER.error("Could not check whether {} is banned, refusing the login", event.getPlayer().getUsername(), failure);
                 event.setResult(ComponentResult.denied(messages.render(messages.getScreens().getLookupFailed())));
                 return null;
             }

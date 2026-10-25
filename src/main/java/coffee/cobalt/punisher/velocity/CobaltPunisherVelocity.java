@@ -28,6 +28,7 @@ import com.velocitypowered.api.proxy.ProxyServer;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
 import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -41,20 +42,20 @@ import java.util.List;
 @Getter
 public class CobaltPunisherVelocity {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(CobaltPunisherVelocity.class);
+
     @Getter
     private static CobaltPunisherVelocity instance;
 
     private final ProxyServer proxy;
-    private final Logger logger;
     private final Path dataDirectory;
 
     private Injector injector;
 
     @Inject
-    public CobaltPunisherVelocity(final ProxyServer proxy, final Logger logger, @DataDirectory final Path dataDirectory) {
+    public CobaltPunisherVelocity(final ProxyServer proxy, @DataDirectory final Path dataDirectory) {
         instance = this;
         this.proxy = proxy;
-        this.logger = logger;
         this.dataDirectory = dataDirectory;
     }
 
@@ -64,9 +65,9 @@ public class CobaltPunisherVelocity {
                 Component.text("Bans cannot be checked right now, please try again later.")));
         proxy.getEventManager().register(instance, LoginEvent.class, refuseAll);
 
-        injector = CobaltModule.createInjector(new VelocityModule(this), logger);
+        injector = CobaltModule.createInjector(new VelocityModule(this));
         if (injector == null) {
-            logger.error("Refusing every login until the proxy is restarted with a reachable database.");
+            LOGGER.error("Refusing every login until the proxy is restarted with a reachable database.");
             return;
         }
 

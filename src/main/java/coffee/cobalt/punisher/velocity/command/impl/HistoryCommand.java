@@ -14,7 +14,6 @@ import org.incendo.cloud.component.DefaultValue;
 import org.incendo.cloud.context.CommandContext;
 import org.incendo.cloud.parser.standard.IntegerParser;
 import org.incendo.cloud.velocity.VelocityCommandManager;
-import org.slf4j.Logger;
 
 import java.util.List;
 import java.util.Objects;
@@ -26,8 +25,8 @@ import java.util.stream.Collectors;
 public final class HistoryCommand extends PunishmentBaseCommand {
 
     @Inject
-    public HistoryCommand(VelocityCommandManager<CommandSource> manager, ProxyServer proxy, PunishmentService service, MessagesConfig messages, TemplatesConfig templates, Logger logger) {
-        super(manager, proxy, service, messages, templates, logger);
+    public HistoryCommand(VelocityCommandManager<CommandSource> manager, ProxyServer proxy, PunishmentService service, MessagesConfig messages, TemplatesConfig templates) {
+        super(manager, proxy, service, messages, templates);
     }
 
     @Override
