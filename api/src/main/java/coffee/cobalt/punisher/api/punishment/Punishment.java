@@ -40,14 +40,19 @@ public record Punishment(
         return revokedAt != null;
     }
 
-    // Compares against the current time, so the answer can change while you hold this object
+    /**
+     * Compares against the current time, so the answer can change while you hold this object.
+     *
+     * @return true once {@link #expiresAt()} has passed, always false for a permanent punishment
+     */
     public boolean hasExpired() {
         return expiresAt != null && !expiresAt.isAfter(Instant.now());
     }
 
     /**
-     * Whether the punishment is in force. Expiry is checked live, but a lift that happened after this
-     * snapshot was taken is not seen here.
+     * Expiry is checked live, but a lift that happened after this snapshot was taken is not seen here.
+     *
+     * @return true if the punishment is in force: not lifted, not expired, and not a kick
      */
     public boolean isActive() {
         return type != PunishmentType.KICK && !isRevoked() && !hasExpired();

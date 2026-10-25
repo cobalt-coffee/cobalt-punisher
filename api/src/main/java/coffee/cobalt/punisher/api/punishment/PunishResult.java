@@ -17,6 +17,9 @@ public record PunishResult(Status status, Punishment punishment) {
 
     public enum Status {
         ISSUED,
-        ALREADY_PUNISHED // The target already had a punishment of this type in force, so nothing was stored
+        /**
+         * The target already had a punishment of this type in force, so nothing was stored.
+         */
+        ALREADY_PUNISHED
     }
 }

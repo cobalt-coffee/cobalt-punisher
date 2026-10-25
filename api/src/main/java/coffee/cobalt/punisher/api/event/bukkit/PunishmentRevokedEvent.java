@@ -23,9 +23,15 @@ public class PunishmentRevokedEvent extends Event {
     private static final HandlerList HANDLERS = new HandlerList();
 
     private final Punishment punishment;
-    // The player's last known name, or their UUID as a string if they never joined through the proxy
+
+    /**
+     * The player's last known name, or their UUID as a string if they never joined through the proxy.
+     */
     private final String targetName;
-    // Null when the console lifted it, otherwise the staff member's last known name or their UUID as a string
+
+    /**
+     * Null when the console lifted it, otherwise the staff member's last known name or their UUID as a string.
+     */
     private final @Nullable String revokerName;
 
     @ApiStatus.Internal
