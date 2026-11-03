@@ -1,5 +1,7 @@
 package coffee.cobalt.punisher.apitest.velocity;
 
+import coffee.cobalt.punisher.api.CobaltPunisherApi;
+import coffee.cobalt.punisher.api.event.EventBus;
 import coffee.cobalt.punisher.apitest.velocity.command.PunishmentsCommand;
 import coffee.cobalt.punisher.apitest.velocity.listener.PunishmentIssuedListener;
 import coffee.cobalt.punisher.apitest.velocity.listener.PunishmentRevokedListener;
@@ -27,8 +29,9 @@ public class CobaltPunisherApiTestVelocity {
 
     @Subscribe
     public void onProxyInitialize(ProxyInitializeEvent event) {
-        proxy.getEventManager().register(this, new PunishmentIssuedListener(logger));
-        proxy.getEventManager().register(this, new PunishmentRevokedListener(logger));
+        EventBus events = CobaltPunisherApi.get().events();
+        events.register(new PunishmentIssuedListener(logger));
+        events.register(new PunishmentRevokedListener(logger));
 
         CommandManager commands = proxy.getCommandManager();
         commands.register(commands.metaBuilder("punishments").plugin(this).build(), new PunishmentsCommand(logger));

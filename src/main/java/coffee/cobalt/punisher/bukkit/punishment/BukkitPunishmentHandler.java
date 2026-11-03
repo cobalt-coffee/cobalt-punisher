@@ -1,7 +1,8 @@
 package coffee.cobalt.punisher.bukkit.punishment;
 
-import coffee.cobalt.punisher.api.event.bukkit.PunishmentIssuedEvent;
-import coffee.cobalt.punisher.api.event.bukkit.PunishmentRevokedEvent;
+import coffee.cobalt.punisher.api.event.EventBus;
+import coffee.cobalt.punisher.api.event.PunishmentIssuedEvent;
+import coffee.cobalt.punisher.api.event.PunishmentRevokedEvent;
 import coffee.cobalt.punisher.api.punishment.Punishment;
 import coffee.cobalt.punisher.bukkit.CobaltPunisherBukkit;
 import coffee.cobalt.punisher.bukkit.listener.AsyncPlayerPreLoginListener;
@@ -19,6 +20,7 @@ public final class BukkitPunishmentHandler implements PunishmentNotificationPack
     private final CobaltPunisherBukkit plugin;
     private final MuteCache mutes;
     private final Provider<AsyncPlayerPreLoginListener> preLogin;
+    private final EventBus events;
 
     @Override
     public void resync() {
@@ -33,7 +35,7 @@ public final class BukkitPunishmentHandler implements PunishmentNotificationPack
         mutes.update(packet);
 
         Punishment punishment = packet.getPunishment();
-        plugin.getServer().getPluginManager().callEvent(punishment.isRevoked()
+        events.post(punishment.isRevoked()
                 ? new PunishmentRevokedEvent(punishment, packet.getTargetName(), packet.getIssuerName())
                 : new PunishmentIssuedEvent(punishment, packet.getTargetName(), packet.getIssuerName()));
     }

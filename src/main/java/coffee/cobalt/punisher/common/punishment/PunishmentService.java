@@ -1,6 +1,7 @@
 package coffee.cobalt.punisher.common.punishment;
 
 import coffee.cobalt.punisher.api.CobaltPunisherApi;
+import coffee.cobalt.punisher.api.event.EventBus;
 import coffee.cobalt.punisher.api.player.KnownPlayer;
 import coffee.cobalt.punisher.api.punishment.PunishResult;
 import coffee.cobalt.punisher.api.punishment.Punishment;
@@ -43,9 +44,10 @@ public class PunishmentService implements CobaltPunisherApi {
     private final TransactionalOrchestrator orchestrator;
     private final PunishmentNotificationPacket.Handler handler;
     private final RedisSubService redis;
+    private final EventBus events;
 
     @Inject
-    public PunishmentService(PunishmentRepository punishments, PunisherConfig config, TemplatesConfig templates, @DatabaseExecutor ExecutorService executor, TransactionalOrchestrator orchestrator, PunishmentNotificationPacket.Handler handler, RedisSubService redis) {
+    public PunishmentService(PunishmentRepository punishments, PunisherConfig config, TemplatesConfig templates, @DatabaseExecutor ExecutorService executor, TransactionalOrchestrator orchestrator, PunishmentNotificationPacket.Handler handler, RedisSubService redis, EventBus events) {
         this.punishments = punishments;
         this.config = config;
         this.templates = templates;
@@ -53,6 +55,7 @@ public class PunishmentService implements CobaltPunisherApi {
         this.orchestrator = orchestrator;
         this.handler = handler;
         this.redis = redis;
+        this.events = events;
     }
 
     @Override
@@ -172,6 +175,11 @@ public class PunishmentService implements CobaltPunisherApi {
     @Override
     public List<String> reasons(PunishmentType type) {
         return templates.reasons(type);
+    }
+
+    @Override
+    public EventBus events() {
+        return events;
     }
 
     private void notify(Punishment punishment) {

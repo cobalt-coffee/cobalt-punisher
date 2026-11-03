@@ -1,5 +1,6 @@
 package coffee.cobalt.punisher.api;
 
+import coffee.cobalt.punisher.api.event.EventBus;
 import coffee.cobalt.punisher.api.player.KnownPlayer;
 import coffee.cobalt.punisher.api.punishment.PunishResult;
 import coffee.cobalt.punisher.api.punishment.Punishment;
@@ -105,6 +106,11 @@ public interface CobaltPunisherApi {
      *         configured. {@link #punish} accepts nothing else.
      */
     List<String> reasons(PunishmentType type);
+
+    /**
+     * Listeners registered here hear about punishments issued and lifted anywhere on the network.
+     */
+    EventBus events();
 
     @ApiStatus.Internal
     final class Holder {

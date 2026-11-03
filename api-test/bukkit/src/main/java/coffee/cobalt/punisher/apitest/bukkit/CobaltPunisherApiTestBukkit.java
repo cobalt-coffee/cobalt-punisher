@@ -1,5 +1,7 @@
 package coffee.cobalt.punisher.apitest.bukkit;
 
+import coffee.cobalt.punisher.api.CobaltPunisherApi;
+import coffee.cobalt.punisher.api.event.EventBus;
 import coffee.cobalt.punisher.apitest.bukkit.command.PunishmentsCommand;
 import coffee.cobalt.punisher.apitest.bukkit.listener.PunishmentIssuedListener;
 import coffee.cobalt.punisher.apitest.bukkit.listener.PunishmentRevokedListener;
@@ -9,8 +11,9 @@ public class CobaltPunisherApiTestBukkit extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        getServer().getPluginManager().registerEvents(new PunishmentIssuedListener(getSLF4JLogger()), this);
-        getServer().getPluginManager().registerEvents(new PunishmentRevokedListener(getSLF4JLogger()), this);
+        EventBus events = CobaltPunisherApi.get().events();
+        events.register(new PunishmentIssuedListener(getSLF4JLogger()));
+        events.register(new PunishmentRevokedListener(getSLF4JLogger()));
         registerCommand("punishments", new PunishmentsCommand(getSLF4JLogger()));
     }
 }

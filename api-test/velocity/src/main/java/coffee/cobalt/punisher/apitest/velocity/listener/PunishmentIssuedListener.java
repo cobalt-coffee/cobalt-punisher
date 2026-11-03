@@ -1,8 +1,8 @@
 package coffee.cobalt.punisher.apitest.velocity.listener;
 
-import coffee.cobalt.punisher.api.event.velocity.PunishmentIssuedEvent;
+import coffee.cobalt.punisher.api.event.PunishmentIssuedEvent;
+import coffee.cobalt.punisher.api.event.Subscribe;
 import coffee.cobalt.punisher.api.punishment.Punishment;
-import com.velocitypowered.api.event.Subscribe;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 

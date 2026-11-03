@@ -1,0 +1,82 @@
+package coffee.cobalt.punisher.api.event;
+
+import org.jetbrains.annotations.ApiStatus;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+/**
+ * Hands {@link PunishmentIssuedEvent} and {@link PunishmentRevokedEvent} to your listeners, the same
+ * way on Paper and Velocity. Listeners run synchronously on CobaltPunisher's database or Redis
+ * thread, so keep them quick and switch to your server's scheduler before touching game state.
+ */
+public final class EventBus {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(EventBus.class);
+
+    private final Map<Class<?>, List<Subscriber>> subscribers = new ConcurrentHashMap<>();
+
+    /**
+     * Subscribes every method annotated with {@link Subscribe} that the listener's own class
+     * declares, private ones included. Methods inherited from a superclass are not looked at. The
+     * listener stays registered until {@link #unregister(Object)} or until CobaltPunisher disables.
+     *
+     * @throws IllegalArgumentException if the class declares no {@link Subscribe} method, or one of
+     *                                  them is static or doesn't take exactly one parameter. Nothing
+     *                                  is registered then.
+     */
+    public void register(Object listener) {
+        Class<?> type = listener.getClass();
+        Map<Class<?>, List<Subscriber>> found = new HashMap<>();
+        try {
+            MethodHandles.Lookup lookup = MethodHandles.privateLookupIn(type, MethodHandles.lookup());
+            for (Method method : type.getDeclaredMethods()) {
+                if (!method.isAnnotationPresent(Subscribe.class)) {
+                    continue;
+                }
+                if (Modifier.isStatic(method.getModifiers()) || method.getParameterCount() != 1) {
+                    throw new IllegalArgumentException("@Subscribe method " + method + " must be non-static and take exactly one parameter");
+                }
+                MethodHandle handle = lookup.unreflect(method).bindTo(listener).asType(MethodType.methodType(void.class, Object.class));
+                found.computeIfAbsent(method.getParameterTypes()[0], event -> new ArrayList<>()).add(new Subscriber(listener, handle));
+            }
+        } catch (IllegalAccessException e) {
+            throw new IllegalArgumentException("CobaltPunisher can't access " + type.getName(), e);
+        }
+
+        // Velocity has its own @Subscribe, so importing the wrong one would otherwise register nothing without a word.
+        if (found.isEmpty()) {
+            throw new IllegalArgumentException(type.getName() + " declares no method annotated with " + Subscribe.class.getName());
+        }
+        found.forEach((event, list) -> subscribers.computeIfAbsent(event, key -> new CopyOnWriteArrayList<>()).addAll(list));
+    }
+
+    public void unregister(Object listener) {
+        subscribers.values().forEach(list -> list.removeIf(subscriber -> subscriber.listener() == listener));
+    }
+
+    @ApiStatus.Internal
+    public void post(Object event) {
+        for (Subscriber subscriber : subscribers.getOrDefault(event.getClass(), List.of())) {
+            try {
+                subscriber.handle().invokeExact(event);
+            } catch (Throwable e) {
+                LOGGER.error("{} failed to handle {}", subscriber.listener().getClass().getName(), event.getClass().getSimpleName(), e);
+            }
+        }
+    }
+
+    private record Subscriber(Object listener, MethodHandle handle) {
+    }
+}

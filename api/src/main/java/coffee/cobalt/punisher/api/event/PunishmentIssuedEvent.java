@@ -1,16 +1,21 @@
-package coffee.cobalt.punisher.api.event.velocity;
+package coffee.cobalt.punisher.api.event;
 
 import coffee.cobalt.punisher.api.punishment.Punishment;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Fired once on every proxy for each new punishment on the network, kicks included. The punishment
- * is already in force when this runs, so the event can't be cancelled.
+ * Posted once on every server, the proxy and each backend, for each new punishment on the network,
+ * kicks included, whichever server issued it. The punishment is already in force when this runs,
+ * so the event can't be cancelled.
+ * <p>
+ * Listeners run on CobaltPunisher's database or Redis thread. Keep them quick, because a slow one
+ * holds that thread up.
  */
 @Getter
-@RequiredArgsConstructor
+@RequiredArgsConstructor(onConstructor_ = @ApiStatus.Internal)
 public class PunishmentIssuedEvent {
 
     private final Punishment punishment;
