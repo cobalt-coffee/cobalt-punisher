@@ -109,6 +109,7 @@ public interface CobaltPunisherApi {
 
     /**
      * Listeners registered here hear about punishments issued and lifted anywhere on the network.
+     * They also hear about banned logins and muted chat refused on this server.
      */
     EventBus events();
 

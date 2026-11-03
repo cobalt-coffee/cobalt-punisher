@@ -3,6 +3,7 @@ package coffee.cobalt.punisher.apitest.velocity;
 import coffee.cobalt.punisher.api.CobaltPunisherApi;
 import coffee.cobalt.punisher.api.event.EventBus;
 import coffee.cobalt.punisher.apitest.velocity.command.PunishmentsCommand;
+import coffee.cobalt.punisher.apitest.velocity.listener.BannedLoginAttemptListener;
 import coffee.cobalt.punisher.apitest.velocity.listener.PunishmentIssuedListener;
 import coffee.cobalt.punisher.apitest.velocity.listener.PunishmentRevokedListener;
 import com.google.inject.Inject;
@@ -32,6 +33,7 @@ public class CobaltPunisherApiTestVelocity {
         EventBus events = CobaltPunisherApi.get().events();
         events.register(new PunishmentIssuedListener(logger));
         events.register(new PunishmentRevokedListener(logger));
+        events.register(new BannedLoginAttemptListener(logger));
 
         CommandManager commands = proxy.getCommandManager();
         commands.register(commands.metaBuilder("punishments").plugin(this).build(), new PunishmentsCommand(logger));

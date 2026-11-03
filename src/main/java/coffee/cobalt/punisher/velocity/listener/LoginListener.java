@@ -1,5 +1,7 @@
 package coffee.cobalt.punisher.velocity.listener;
 
+import coffee.cobalt.punisher.api.event.BannedLoginAttemptEvent;
+import coffee.cobalt.punisher.api.event.EventBus;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.config.impl.MessagesConfig;
 import coffee.cobalt.punisher.common.punishment.PunishmentService;
@@ -19,6 +21,7 @@ public final class LoginListener {
 
     private final PunishmentService service;
     private final MessagesConfig messages;
+    private final EventBus events;
 
     @Subscribe
     public EventTask onLogin(LoginEvent event) {
@@ -29,7 +32,10 @@ public final class LoginListener {
                 return null;
             }
 
-            ban.ifPresent(packet -> event.setResult(ComponentResult.denied(messages.render(messages.playerMessage(packet.getPunishment()), messages.placeholders(packet)))));
+            ban.ifPresent(packet -> {
+                event.setResult(ComponentResult.denied(messages.render(messages.playerMessage(packet.getPunishment()), messages.placeholders(packet))));
+                events.post(new BannedLoginAttemptEvent(packet.getPunishment(), event.getPlayer().getUsername()));
+            });
             return null;
         }));
     }
