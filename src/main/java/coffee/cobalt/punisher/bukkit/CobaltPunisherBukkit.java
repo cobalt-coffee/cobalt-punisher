@@ -4,6 +4,7 @@ import coffee.cobalt.punisher.api.CobaltPunisherApi;
 import coffee.cobalt.punisher.bukkit.listener.AsyncChatListener;
 import coffee.cobalt.punisher.bukkit.listener.AsyncPlayerPreLoginListener;
 import coffee.cobalt.punisher.bukkit.listener.PlayerQuitListener;
+import coffee.cobalt.punisher.bukkit.listener.PluginDisableListener;
 import coffee.cobalt.punisher.bukkit.punishment.BukkitPunishmentHandler;
 import coffee.cobalt.punisher.common.CobaltModule;
 import coffee.cobalt.punisher.common.punishment.PunishmentService;
@@ -39,6 +40,7 @@ public class CobaltPunisherBukkit extends JavaPlugin {
         Bukkit.getServer().getPluginManager().registerEvents(injector.getInstance(AsyncPlayerPreLoginListener.class), instance);
         Bukkit.getServer().getPluginManager().registerEvents(injector.getInstance(PlayerQuitListener.class), instance);
         Bukkit.getServer().getPluginManager().registerEvents(injector.getInstance(AsyncChatListener.class), instance);
+        Bukkit.getServer().getPluginManager().registerEvents(injector.getInstance(PluginDisableListener.class), instance);
 
         // Whoever is already online when the plugin comes up never went through the login listener.
         injector.getInstance(BukkitPunishmentHandler.class).resync();

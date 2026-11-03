@@ -31,6 +31,7 @@ public final class EventBus {
      * Subscribes every method annotated with {@link Subscribe} that the listener's own class
      * declares, private ones included. Methods inherited from a superclass are not looked at. The
      * listener stays registered until {@link #unregister(Object)} or until CobaltPunisher disables.
+     * On Paper it is also dropped when the plugin that loaded its class disables.
      *
      * @throws IllegalArgumentException if the class declares no {@link Subscribe} method, or one of
      *                                  them is static or doesn't take exactly one parameter. Nothing
@@ -64,6 +65,11 @@ public final class EventBus {
 
     public void unregister(Object listener) {
         subscribers.values().forEach(list -> list.removeIf(subscriber -> subscriber.listener() == listener));
+    }
+
+    @ApiStatus.Internal
+    public void unregisterAll(ClassLoader loader) {
+        subscribers.values().forEach(list -> list.removeIf(subscriber -> subscriber.listener().getClass().getClassLoader() == loader));
     }
 
     @ApiStatus.Internal
