@@ -8,6 +8,8 @@ updates:
       time: "05:00"
       timezone: Europe/Berlin
     open-pull-requests-limit: 10
+    ignore:
+      - dependency-name: "io.papermc.paper:paper-api"
     labels:
       - dependencies
       - gradle
