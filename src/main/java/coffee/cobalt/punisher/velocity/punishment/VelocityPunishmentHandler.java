@@ -1,7 +1,8 @@
 package coffee.cobalt.punisher.velocity.punishment;
 
-import coffee.cobalt.punisher.api.event.velocity.PunishmentIssuedEvent;
-import coffee.cobalt.punisher.api.event.velocity.PunishmentRevokedEvent;
+import coffee.cobalt.punisher.api.event.EventBus;
+import coffee.cobalt.punisher.api.event.PunishmentIssuedEvent;
+import coffee.cobalt.punisher.api.event.PunishmentRevokedEvent;
 import coffee.cobalt.punisher.api.punishment.Punishment;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.config.impl.MessagesConfig;
@@ -25,6 +26,7 @@ public final class VelocityPunishmentHandler implements PunishmentNotificationPa
     private final ProxyServer proxy;
     private final MessagesConfig messages;
     private final Provider<PostLoginListener> postLogin;
+    private final EventBus events;
 
     @Override
     public void resync() {
@@ -55,7 +57,7 @@ public final class VelocityPunishmentHandler implements PunishmentNotificationPa
             }
         }
 
-        proxy.getEventManager().fireAndForget(punishment.isRevoked()
+        events.post(punishment.isRevoked()
                 ? new PunishmentRevokedEvent(punishment, packet.getTargetName(), packet.getIssuerName())
                 : new PunishmentIssuedEvent(punishment, packet.getTargetName(), packet.getIssuerName()));
     }
