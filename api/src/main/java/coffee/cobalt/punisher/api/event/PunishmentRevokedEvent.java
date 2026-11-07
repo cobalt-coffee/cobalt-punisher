@@ -7,7 +7,7 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Posted once on every server, the proxy and each backend, when a ban or mute is lifted by hand,
+ * Posted once on every server, the proxy and each backend, when a punishment is lifted by hand,
  * whichever server lifted it. A punishment that runs out on its own doesn't post it. The punishment
  * carries {@link Punishment#revokedAt()} and {@link Punishment#revokedBy()}.
  * <p>

@@ -74,7 +74,7 @@ public class PunishmentService implements CobaltPunisherApi {
                     return PunishResult.alreadyPunished(active);
                 }
 
-                Duration duration = type == PunishmentType.KICK ? null : template.duration(repository.countOffences(target, type, name));
+                Duration duration = PunishmentType.KICK.equals(type) ? null : template.duration(repository.countOffences(target, type, name));
 
                 Punishment punishment = new Punishment(
                         newId(),

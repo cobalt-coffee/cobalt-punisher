@@ -143,7 +143,7 @@ public final class JooqPunishmentRepository implements PunishmentRepository {
                 record.getId(),
                 record.getTarget(),
                 record.getIssuer(),
-                PunishmentType.valueOf(record.getType()),
+                new PunishmentType(record.getType()),
                 record.getReason(),
                 record.getServer(),
                 Instant.ofEpochMilli(record.getIssuedAt()),

@@ -26,21 +26,22 @@ public class TemplatesConfig {
             "and the template, not the staff member, decides how long the punishment lasts.",
             "",
             "Each template is keyed by its reason, written exactly as players will see it.",
-            "  types      which of BAN, MUTE and KICK may be issued for this reason",
-            "  durations  one entry per offence: the first ban or mute for this reason lasts as long as the first entry,",
+            "  types      which of BAN, MUTE and KICK may be issued for this reason. May also name a type added by another",
+            "             plugin, like VOICE_MUTE: that plugin issues and enforces it, and no command here offers it.",
+            "  durations  one entry per offence: the first punishment of a type for this reason lasts as long as the first entry,",
             "             the second as long as the second, and so on; after the last entry it keeps repeating.",
             "             Written like 30d, 12h or 1d12h (d, h, m, s), or permanent. Kicks have no duration.",
             "",
             "Offences are counted per player, reason and type, so an earlier kick never raises a ban.",
-            "Punishments that were lifted with /unban or /unmute do not count; expired ones do."
+            "Punishments that were lifted do not count; expired ones do."
     })
     private Map<String, Template> templates = new LinkedHashMap<>();
 
     {
-        templates.put("Cheating", new Template(List.of(PunishmentType.BAN), List.of("30d", "90d", "permanent")));
-        templates.put("Bug abuse", new Template(List.of(PunishmentType.BAN, PunishmentType.KICK), List.of("7d", "30d", "permanent")));
-        templates.put("Spam", new Template(List.of(PunishmentType.MUTE, PunishmentType.KICK), List.of("1h", "1d", "7d")));
-        templates.put("Insults", new Template(List.of(PunishmentType.MUTE), List.of("1d", "7d", "30d", "permanent")));
+        templates.put("Cheating", new Template(List.of("BAN"), List.of("30d", "90d", "permanent")));
+        templates.put("Bug abuse", new Template(List.of("BAN", "KICK"), List.of("7d", "30d", "permanent")));
+        templates.put("Spam", new Template(List.of("MUTE", "KICK"), List.of("1h", "1d", "7d")));
+        templates.put("Insults", new Template(List.of("MUTE"), List.of("1d", "7d", "30d", "permanent")));
     }
 
     @Getter
@@ -50,7 +51,8 @@ public class TemplatesConfig {
     @SuppressWarnings("FieldMayBeFinal")
     public static class Template {
 
-        private List<PunishmentType> types = List.of();
+        // Strings because configlib would write a PunishmentType as a {name: BAN} map.
+        private List<String> types = List.of();
         private List<String> durations = List.of();
 
         /**
@@ -66,14 +68,14 @@ public class TemplatesConfig {
     // The canonical spelling is what gets stored, so offences are counted no matter how staff capitalised it.
     public Optional<String> find(PunishmentType type, String reason) {
         return templates.entrySet().stream()
-                .filter(entry -> entry.getKey().equalsIgnoreCase(reason.strip()) && entry.getValue().types.contains(type))
+                .filter(entry -> entry.getKey().equalsIgnoreCase(reason.strip()) && entry.getValue().types.contains(type.name()))
                 .map(Map.Entry::getKey)
                 .findFirst();
     }
 
     public List<String> reasons(PunishmentType type) {
         return templates.entrySet().stream()
-                .filter(entry -> entry.getValue().types.contains(type))
+                .filter(entry -> entry.getValue().types.contains(type.name()))
                 .map(Map.Entry::getKey)
                 .toList();
     }
@@ -85,8 +87,15 @@ public class TemplatesConfig {
             if (template.types.isEmpty()) {
                 throw new IllegalArgumentException("templates.yml: " + reason + " has no types");
             }
-            if (template.durations.isEmpty() && (template.types.contains(PunishmentType.BAN) || template.types.contains(PunishmentType.MUTE))) {
-                throw new IllegalArgumentException("templates.yml: " + reason + " can ban or mute but has no durations");
+            for (String type : template.types) {
+                try {
+                    new PunishmentType(type);
+                } catch (IllegalArgumentException exception) {
+                    throw new IllegalArgumentException("templates.yml: " + reason + ": " + exception.getMessage());
+                }
+            }
+            if (template.durations.isEmpty() && !template.types.stream().allMatch("KICK"::equals)) {
+                throw new IllegalArgumentException("templates.yml: " + reason + " has no durations, only KICK can go without");
             }
             for (String duration : template.durations) {
                 if (duration.equalsIgnoreCase("permanent")) continue;

@@ -55,7 +55,8 @@ public interface CobaltPunisherApi {
      * The duration comes from the reason's template in {@code templates.yml}. A first offence gets
      * the first duration listed there, a second offence the second, and the last one repeats after
      * that. Earlier punishments that were lifted don't count as offences. Kicks have no duration.
-     * The proxy disconnects banned and kicked players, so you don't have to.
+     * The proxy disconnects banned and kicked players, so you don't have to. A plugin's own
+     * {@link PunishmentType} is stored and announced the same way, but that plugin enforces it.
      *
      * @param issuer the staff member, or null for console
      * @param reason one of {@link #reasons(PunishmentType)}, matched case-insensitively. The
