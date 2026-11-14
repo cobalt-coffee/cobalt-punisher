@@ -1,11 +1,15 @@
 package coffee.cobalt.punisher.api.event;
 
+import coffee.cobalt.punisher.api.punishment.Punishment;
+import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import org.junit.jupiter.api.Test;
 
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -93,6 +97,24 @@ class EventBusTest {
 
         assertEquals(List.of(before), receivedA);
         assertEquals(List.of(before, after), receivedB);
+    }
+
+    @Test
+    void customPunishmentFromAnotherClassLoaderHearsItsTypeAndLeavesWithItsPlugin() throws Exception {
+        List<Object> received = new ArrayList<>();
+        bus.register(listener(plugin, TestPlugin.VoiceMute.class, received));
+
+        PunishmentIssuedEvent voiceMute = issued("VOICE_MUTE");
+        bus.post(issued("FREEZE"));
+        bus.post(voiceMute);
+        bus.unregisterAll(plugin);
+        bus.post(issued("VOICE_MUTE"));
+
+        assertEquals(List.of(voiceMute), received);
+    }
+
+    private static PunishmentIssuedEvent issued(String type) {
+        return new PunishmentIssuedEvent(new Punishment(1, UUID.randomUUID(), null, new PunishmentType(type), "reason", "server", Instant.now(), null, null, null), "Steve", null);
     }
 
     private static Object listener(ClassLoader plugin, Class<?> fixture, List<Object> received) throws ReflectiveOperationException {

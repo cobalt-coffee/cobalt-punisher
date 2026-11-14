@@ -1,8 +1,25 @@
 package coffee.cobalt.punisher.api.event;
 
+import coffee.cobalt.punisher.api.punishment.CustomPunishment;
+
 import java.util.List;
 
 public final class TestPlugin {
+
+    public static final class VoiceMute extends CustomPunishment {
+
+        private final List<Object> received;
+
+        public VoiceMute(List<Object> received) {
+            super("VOICE_MUTE");
+            this.received = received;
+        }
+
+        @Override
+        protected void onIssued(PunishmentIssuedEvent event) {
+            received.add(event);
+        }
+    }
 
     public static final class PrivateListener {
 

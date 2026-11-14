@@ -2,6 +2,7 @@ package coffee.cobalt.punisher.velocity.punishment;
 
 import coffee.cobalt.punisher.api.event.EventBus;
 import coffee.cobalt.punisher.api.event.PunishmentIssuedEvent;
+import coffee.cobalt.punisher.api.event.PunishmentResyncEvent;
 import coffee.cobalt.punisher.api.event.PunishmentRevokedEvent;
 import coffee.cobalt.punisher.api.punishment.Punishment;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
@@ -34,6 +35,7 @@ public final class VelocityPunishmentHandler implements PunishmentNotificationPa
         for (Player player : proxy.getAllPlayers()) {
             listener.recheck(player);
         }
+        events.post(new PunishmentResyncEvent());
     }
 
     @Override

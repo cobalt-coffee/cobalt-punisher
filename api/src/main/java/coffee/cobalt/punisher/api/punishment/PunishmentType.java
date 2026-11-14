@@ -6,7 +6,8 @@ package coffee.cobalt.punisher.api.punishment;
  * <p>
  * A plugin adds its own kind of punishment by creating a type with its own name. CobaltPunisher stores,
  * escalates and announces it and lists it in the history, but it only enforces {@link #MUTE}, {@link #BAN}
- * and {@link #KICK}. Enforcing yours is up to your plugin, through the issued and revoked events.
+ * and {@link #KICK}. Enforcing yours is up to your plugin, through the issued and revoked events
+ * or by extending {@link CustomPunishment}, which does the bookkeeping for you.
  * <p>
  * {@code templates.yml} is per server, so each server that calls
  * {@link coffee.cobalt.punisher.api.CobaltPunisherApi#punish} needs entries with {@code types: [THE_NAME]}.
