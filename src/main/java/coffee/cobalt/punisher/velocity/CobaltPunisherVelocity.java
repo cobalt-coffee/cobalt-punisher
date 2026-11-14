@@ -6,6 +6,7 @@ import coffee.cobalt.punisher.common.punishment.PunishmentService;
 import coffee.cobalt.punisher.common.redis.RedisModule;
 import coffee.cobalt.punisher.common.storage.DatabaseModule;
 import coffee.cobalt.punisher.velocity.command.impl.BanCommand;
+import coffee.cobalt.punisher.velocity.command.impl.CheckPunishmentCommand;
 import coffee.cobalt.punisher.velocity.command.impl.HistoryCommand;
 import coffee.cobalt.punisher.velocity.command.impl.KickCommand;
 import coffee.cobalt.punisher.velocity.command.impl.MuteCommand;
@@ -76,7 +77,8 @@ public class CobaltPunisherVelocity {
         for (Class<? extends PunishmentBaseCommand> command : List.of(
                 BanCommand.class, UnbanCommand.class,
                 MuteCommand.class, UnmuteCommand.class,
-                KickCommand.class, HistoryCommand.class)) {
+                KickCommand.class, HistoryCommand.class,
+                CheckPunishmentCommand.class)) {
             injector.getInstance(command).register();
         }
 

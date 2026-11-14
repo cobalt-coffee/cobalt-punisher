@@ -120,6 +120,11 @@ public class MessagesConfig {
         private String statusActive = "<green>active</green>";
         private String statusExpired = "<gray>expired</gray>";
         private String statusLifted = "<gray>lifted</gray>";
+
+        @Comment({"", "The checkpunishment command lists every punishment currently in force, one entry line each."})
+        private String checkNone = "<gray><player> is not punished right now.";
+        private String checkHeader = "<gray>Active punishments of <white><player></white>:";
+        private String checkEntry = "<red><type></red> <gray>by <white><issuer></white> on <server>, <dark_gray>[<date>]</dark_gray> <gray>expires <white><expires></white> <dark_gray>(<remaining> left, #<id>)</dark_gray><gray>: <white><reason>";
     }
 
     public Component render(String template, TagResolver... placeholders) {

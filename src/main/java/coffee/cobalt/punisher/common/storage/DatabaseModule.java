@@ -55,6 +55,8 @@ public class DatabaseModule extends AbstractModule {
     @Provides
     @Singleton
     public DSLContext dslContext(DataSource dataSource, DatabaseConfig config) {
+        System.setProperty("org.jooq.no-logo", "true");
+        System.setProperty("org.jooq.no-tips", "true");
         return DSL.using(dataSource, config.getDialect().getJooq(), new Settings().withRenderSchema(false));
     }
 

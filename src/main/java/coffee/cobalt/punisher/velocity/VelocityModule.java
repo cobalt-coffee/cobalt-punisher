@@ -10,6 +10,7 @@ import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.ProxyServer;
 import lombok.AllArgsConstructor;
 import org.incendo.cloud.SenderMapper;
+import org.incendo.cloud.brigadier.BrigadierSetting;
 import org.incendo.cloud.execution.ExecutionCoordinator;
 import org.incendo.cloud.minecraft.extras.MinecraftExceptionHandler;
 import org.incendo.cloud.velocity.VelocityCommandManager;
@@ -41,6 +42,7 @@ public class VelocityModule extends AbstractModule {
         );
 
         MinecraftExceptionHandler.<CommandSource>createNative().defaultHandlers().registerTo(manager);
+        manager.brigadierManager().settings().set(BrigadierSetting.FORCE_EXECUTABLE, true);
 
         return manager;
     }
