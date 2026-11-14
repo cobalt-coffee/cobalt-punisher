@@ -33,7 +33,7 @@ public final class MuteCache {
 
     public void update(PunishmentNotificationPacket packet) {
         Punishment punishment = packet.getPunishment();
-        if (punishment.type() != PunishmentType.MUTE) return;
+        if (!PunishmentType.MUTE.equals(punishment.type())) return;
 
         mutes.computeIfPresent(punishment.target(), (player, current) -> CompletableFuture.completedFuture(punishment.isRevoked() ? Optional.empty() : Optional.of(packet)));
     }

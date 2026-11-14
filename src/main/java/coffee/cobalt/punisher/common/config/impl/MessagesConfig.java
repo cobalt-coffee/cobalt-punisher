@@ -1,7 +1,6 @@
 package coffee.cobalt.punisher.common.config.impl;
 
 import coffee.cobalt.punisher.api.punishment.Punishment;
-import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
 import coffee.cobalt.punisher.common.util.TimeUtil;
 import de.exlll.configlib.Comment;
@@ -32,7 +31,7 @@ public class MessagesConfig {
             "  <player>     the punished player",
             "  <issuer>     who issued or lifted it, or the console name below",
             "  <reason>     the reason it was issued with",
-            "  <type>       ban, mute or kick",
+            "  <type>       ban, mute or kick, or a type added by another plugin, where VOICE_MUTE reads voice mute",
             "  <duration>   how long it was issued for, or the permanent word below",
             "  <remaining>  how much of that is left, or the permanent word below",
             "  <expires>    the date it runs out, or the never word below",
@@ -91,6 +90,11 @@ public class MessagesConfig {
         private String kick = "<dark_gray>[<red>Punisher</red>]</dark_gray> <white><player></white> <gray>was kicked by <white><issuer></white>: <white><reason>";
         private String unban = "<dark_gray>[<red>Punisher</red>]</dark_gray> <white><player></white> <gray>was unbanned by <white><issuer></white>";
         private String unmute = "<dark_gray>[<red>Punisher</red>]</dark_gray> <white><player></white> <gray>was unmuted by <white><issuer></white>";
+
+        @Comment({"", "These three cover types added by other plugins."})
+        private String custom = "<dark_gray>[<red>Punisher</red>]</dark_gray> <white><player></white> <gray>received a permanent <type> from <white><issuer></white>: <white><reason>";
+        private String tempcustom = "<dark_gray>[<red>Punisher</red>]</dark_gray> <white><player></white> <gray>received a <white><duration></white> <type> from <white><issuer></white>: <white><reason>";
+        private String uncustom = "<dark_gray>[<red>Punisher</red>]</dark_gray> <white><player></white><gray>'s <type> was lifted by <white><issuer></white>";
     }
 
     @Getter
@@ -134,7 +138,7 @@ public class MessagesConfig {
                 Placeholder.unparsed("player", targetName),
                 Placeholder.unparsed("issuer", issuerName == null ? consoleName : issuerName),
                 Placeholder.unparsed("reason", punishment.reason()),
-                Placeholder.unparsed("type", punishment.type().name().toLowerCase(Locale.ROOT)),
+                Placeholder.unparsed("type", punishment.type().name().toLowerCase(Locale.ROOT).replace('_', ' ')),
                 Placeholder.unparsed("duration", expiresAt == null ? permanent : TimeUtil.format(Duration.between(punishment.issuedAt(), expiresAt))),
                 Placeholder.unparsed("remaining", expiresAt == null ? permanent : TimeUtil.format(Duration.between(Instant.now(), expiresAt))),
                 Placeholder.unparsed("expires", expiresAt == null ? never : dates.format(expiresAt)),
@@ -145,22 +149,28 @@ public class MessagesConfig {
     }
 
     public String playerMessage(Punishment punishment) {
-        return switch (punishment.type()) {
-            case BAN -> punishment.isPermanent() ? screens.ban : screens.tempban;
-            case MUTE -> punishment.isPermanent() ? screens.mute : screens.tempmute;
-            case KICK -> screens.kick;
+        return switch (punishment.type().name()) {
+            case "BAN" -> punishment.isPermanent() ? screens.ban : screens.tempban;
+            case "MUTE" -> punishment.isPermanent() ? screens.mute : screens.tempmute;
+            case "KICK" -> screens.kick;
+            default -> throw new IllegalArgumentException("No screen for punishment type " + punishment.type());
         };
     }
 
     public String notification(Punishment punishment) {
         if (punishment.isRevoked()) {
-            return punishment.type() == PunishmentType.BAN ? notifications.unban : notifications.unmute;
+            return switch (punishment.type().name()) {
+                case "BAN" -> notifications.unban;
+                case "MUTE" -> notifications.unmute;
+                default -> notifications.uncustom;
+            };
         }
 
-        return switch (punishment.type()) {
-            case BAN -> punishment.isPermanent() ? notifications.ban : notifications.tempban;
-            case MUTE -> punishment.isPermanent() ? notifications.mute : notifications.tempmute;
-            case KICK -> notifications.kick;
+        return switch (punishment.type().name()) {
+            case "BAN" -> punishment.isPermanent() ? notifications.ban : notifications.tempban;
+            case "MUTE" -> punishment.isPermanent() ? notifications.mute : notifications.tempmute;
+            case "KICK" -> notifications.kick;
+            default -> punishment.isPermanent() ? notifications.custom : notifications.tempcustom;
         };
     }
 

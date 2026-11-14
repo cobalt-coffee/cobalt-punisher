@@ -55,6 +55,6 @@ public record Punishment(
      * @return true if the punishment is in force: not lifted, not expired, and not a kick
      */
     public boolean isActive() {
-        return type != PunishmentType.KICK && !isRevoked() && !hasExpired();
+        return !PunishmentType.KICK.equals(type) && !isRevoked() && !hasExpired();
     }
 }

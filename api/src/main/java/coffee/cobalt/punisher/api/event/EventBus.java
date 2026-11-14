@@ -1,5 +1,6 @@
 package coffee.cobalt.punisher.api.event;
 
+import coffee.cobalt.punisher.api.punishment.CustomPunishment;
 import org.jetbrains.annotations.ApiStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,8 +32,8 @@ public final class EventBus {
 
     /**
      * Subscribes every method annotated with {@link Subscribe} that the listener's own class
-     * declares, private ones included. Methods inherited from a superclass are not looked at. The
-     * listener stays registered until {@link #unregister(Object)} or until CobaltPunisher disables.
+     * declares, private ones included. Methods inherited from a superclass are not looked at, apart
+     * from the ones {@link CustomPunishment} brings along. The listener stays registered until {@link #unregister(Object)} or until CobaltPunisher disables.
      * On Paper it is also dropped when the plugin that loaded its class disables.
      *
      * @throws IllegalArgumentException if the class declares no {@link Subscribe} method, or one of
@@ -43,16 +44,18 @@ public final class EventBus {
         Class<?> type = listener.getClass();
         Map<Class<?>, List<Subscriber>> found = new HashMap<>();
         try {
-            MethodHandles.Lookup lookup = MethodHandles.privateLookupIn(type, MethodHandles.lookup());
-            for (Method method : type.getDeclaredMethods()) {
-                if (!method.isAnnotationPresent(Subscribe.class)) {
-                    continue;
+            for (Class<?> declaring : listener instanceof CustomPunishment ? List.of(type, CustomPunishment.class) : List.of(type)) {
+                MethodHandles.Lookup lookup = MethodHandles.privateLookupIn(declaring, MethodHandles.lookup());
+                for (Method method : declaring.getDeclaredMethods()) {
+                    if (!method.isAnnotationPresent(Subscribe.class)) {
+                        continue;
+                    }
+                    if (Modifier.isStatic(method.getModifiers()) || method.getParameterCount() != 1) {
+                        throw new IllegalArgumentException("@Subscribe method " + method + " must be non-static and take exactly one parameter");
+                    }
+                    MethodHandle handle = lookup.unreflect(method).bindTo(listener).asType(MethodType.methodType(void.class, Object.class));
+                    found.computeIfAbsent(method.getParameterTypes()[0], event -> new ArrayList<>()).add(new Subscriber(listener, handle));
                 }
-                if (Modifier.isStatic(method.getModifiers()) || method.getParameterCount() != 1) {
-                    throw new IllegalArgumentException("@Subscribe method " + method + " must be non-static and take exactly one parameter");
-                }
-                MethodHandle handle = lookup.unreflect(method).bindTo(listener).asType(MethodType.methodType(void.class, Object.class));
-                found.computeIfAbsent(method.getParameterTypes()[0], event -> new ArrayList<>()).add(new Subscriber(listener, handle));
             }
         } catch (IllegalAccessException e) {
             throw new IllegalArgumentException("CobaltPunisher can't access " + type.getName(), e);

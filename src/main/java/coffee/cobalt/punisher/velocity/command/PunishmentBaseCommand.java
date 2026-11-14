@@ -71,13 +71,13 @@ public abstract class PunishmentBaseCommand {
 
             return service.describe(result.punishment()).thenAccept(existing -> {
                 reply(context.sender(), messages.getCommands().getAlreadyPunished(), messages.placeholders(existing));
-                if (type == PunishmentType.BAN) {
+                if (PunishmentType.BAN.equals(type)) {
                     proxy.getPlayer(target.uuid()).ifPresent(player -> player.disconnect(messages.render(messages.playerMessage(existing.getPunishment()), messages.placeholders(existing))));
                 }
             });
         });
 
-        if (type == PunishmentType.KICK) {
+        if (PunishmentType.KICK.equals(type)) {
             withOnlinePlayer(context, action);
         } else {
             withPlayer(context, action);

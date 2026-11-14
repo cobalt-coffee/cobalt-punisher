@@ -4,3 +4,4 @@ api-version: 26.1
 main: coffee.cobalt.punisher.apitest.bukkit.CobaltPunisherApiTestBukkit
 folia-supported: true
 depend: [CobaltPunisher]
+softdepend: [voicechat]

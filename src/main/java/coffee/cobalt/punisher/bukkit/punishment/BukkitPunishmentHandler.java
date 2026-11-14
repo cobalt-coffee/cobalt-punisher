@@ -2,6 +2,7 @@ package coffee.cobalt.punisher.bukkit.punishment;
 
 import coffee.cobalt.punisher.api.event.EventBus;
 import coffee.cobalt.punisher.api.event.PunishmentIssuedEvent;
+import coffee.cobalt.punisher.api.event.PunishmentResyncEvent;
 import coffee.cobalt.punisher.api.event.PunishmentRevokedEvent;
 import coffee.cobalt.punisher.api.punishment.Punishment;
 import coffee.cobalt.punisher.bukkit.CobaltPunisherBukkit;
@@ -28,6 +29,7 @@ public final class BukkitPunishmentHandler implements PunishmentNotificationPack
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             listener.load(player.getUniqueId());
         }
+        events.post(new PunishmentResyncEvent());
     }
 
     @Override
