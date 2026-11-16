@@ -111,6 +111,7 @@ public class MessagesConfig {
         private String alreadyPunished = "<red><player> already has an active <type> by <issuer> <dark_gray>(<remaining>)</dark_gray><red>: <reason>";
         private String notActive = "<red><player> has no active <type>.";
         private String failed = "<red>Something went wrong, the console knows more.";
+        private String cancelled = "<red>Another plugin stopped this.";
 
         @Comment({"", "The history command shows ten entries per page; <status> is one of the three status lines below."})
         private String historyEmpty = "<gray><player> has a clean record.";

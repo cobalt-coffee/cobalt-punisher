@@ -7,6 +7,7 @@ import coffee.cobalt.punisher.api.event.PunishmentRevokedEvent;
 import coffee.cobalt.punisher.api.punishment.Punishment;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.config.impl.MessagesConfig;
+import coffee.cobalt.punisher.common.config.impl.PunisherConfig;
 import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
 import coffee.cobalt.punisher.velocity.listener.PostLoginListener;
 import com.google.inject.Inject;
@@ -19,6 +20,8 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 @Singleton
 @RequiredArgsConstructor(onConstructor_ = @Inject)
@@ -26,6 +29,7 @@ public final class VelocityPunishmentHandler implements PunishmentNotificationPa
 
     private final ProxyServer proxy;
     private final MessagesConfig messages;
+    private final PunisherConfig config;
     private final Provider<PostLoginListener> postLogin;
     private final EventBus events;
 
@@ -44,7 +48,9 @@ public final class VelocityPunishmentHandler implements PunishmentNotificationPa
         TagResolver placeholders = messages.placeholders(packet);
 
         if (!punishment.isRevoked() && (PunishmentType.BAN.equals(punishment.type()) || PunishmentType.KICK.equals(punishment.type()))) {
-            proxy.getPlayer(punishment.target()).ifPresent(player -> player.disconnect(messages.render(messages.playerMessage(punishment), placeholders)));
+            Component screen = messages.render(messages.playerMessage(punishment), placeholders);
+            long delay = PunishmentType.BAN.equals(punishment.type()) ? config.getBanDisconnectDelayMillis() : 0L;
+            CompletableFuture.delayedExecutor(delay, TimeUnit.MILLISECONDS).execute(() -> proxy.getPlayer(punishment.target()).ifPresent(player -> player.disconnect(screen)));
         }
 
         Component notification = messages.render(messages.notification(punishment), placeholders);

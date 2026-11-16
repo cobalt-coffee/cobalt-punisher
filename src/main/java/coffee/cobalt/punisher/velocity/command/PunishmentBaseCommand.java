@@ -24,6 +24,7 @@ import org.slf4j.LoggerFactory;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
@@ -115,6 +116,11 @@ public abstract class PunishmentBaseCommand {
                     return CompletableFuture.completedFuture(null);
                 }))
                 .exceptionally(exception -> {
+                    if (exception.getCause() instanceof CancellationException) {
+                        reply(context.sender(), messages.getCommands().getCancelled());
+                        return null;
+                    }
+
                     LOGGER.error("A punishment command of {} failed", context.sender() instanceof Player player ? player.getUsername() : "the console", exception);
                     reply(context.sender(), messages.getCommands().getFailed());
                     return null;

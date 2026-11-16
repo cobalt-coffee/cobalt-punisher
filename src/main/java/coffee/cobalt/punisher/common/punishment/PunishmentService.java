@@ -2,6 +2,8 @@ package coffee.cobalt.punisher.common.punishment;
 
 import coffee.cobalt.punisher.api.CobaltPunisherApi;
 import coffee.cobalt.punisher.api.event.EventBus;
+import coffee.cobalt.punisher.api.event.PrePunishmentEvent;
+import coffee.cobalt.punisher.api.event.PrePunishmentRevokeEvent;
 import coffee.cobalt.punisher.api.player.KnownPlayer;
 import coffee.cobalt.punisher.api.punishment.PunishResult;
 import coffee.cobalt.punisher.api.punishment.Punishment;
@@ -27,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ThreadLocalRandom;
@@ -64,6 +67,12 @@ public class PunishmentService implements CobaltPunisherApi {
         TemplatesConfig.Template template = templates.getTemplates().get(name);
 
         return async(() -> {
+            PrePunishmentEvent event = new PrePunishmentEvent(target, issuer, type, name);
+            events.post(event);
+            if (event.isCancelled()) {
+                throw new CancellationException("A listener cancelled the " + type + " of " + target);
+            }
+
             PunishResult result = orchestrator.orchestrateTransactionally(tx -> {
                 PunishmentRepository repository = punishments.with(tx);
                 // The database and Redis carry milliseconds, so anything finer would make this differ from what comes back.
@@ -104,6 +113,12 @@ public class PunishmentService implements CobaltPunisherApi {
     @Override
     public CompletableFuture<Optional<Punishment>> revoke(UUID target, PunishmentType type, @Nullable UUID revoker) {
         return async(() -> {
+            PrePunishmentRevokeEvent event = new PrePunishmentRevokeEvent(target, revoker, type);
+            events.post(event);
+            if (event.isCancelled()) {
+                throw new CancellationException("A listener cancelled lifting the " + type + " of " + target);
+            }
+
             Optional<Punishment> revoked = orchestrator.orchestrateTransactionally(tx -> {
                 PunishmentRepository repository = punishments.with(tx);
                 Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);

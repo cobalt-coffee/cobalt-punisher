@@ -23,6 +23,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * thread, so keep them quick and switch to your server's scheduler before touching game state.
  * {@link BannedLoginAttemptEvent} and {@link MutedChatAttemptEvent} are posted only on the server
  * where the attempt happened, and the chat one runs on the thread Paper handles the chat on instead.
+ * {@link PrePunishmentEvent} and {@link PrePunishmentRevokeEvent} are posted only on the server that
+ * issues or lifts the punishment.
  */
 public final class EventBus {
 

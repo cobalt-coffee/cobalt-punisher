@@ -21,4 +21,11 @@ public class PunisherConfig {
             "Staff with the cobaltpunisher.notify permission hear about them either way."
     })
     private boolean broadcastPunishments = true;
+
+    @Comment({
+            "",
+            "Only read by the proxy: how many milliseconds a banned player stays connected before being disconnected.",
+            "Gives a backend plugin time to show them something when the ban lands, 0 disconnects right away."
+    })
+    private long banDisconnectDelayMillis = 0L;
 }
