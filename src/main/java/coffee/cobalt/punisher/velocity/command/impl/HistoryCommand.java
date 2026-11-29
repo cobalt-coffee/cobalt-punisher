@@ -2,8 +2,7 @@ package coffee.cobalt.punisher.velocity.command.impl;
 
 import coffee.cobalt.punisher.api.punishment.Punishment;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
-import coffee.cobalt.punisher.common.config.impl.MessagesConfig;
-import coffee.cobalt.punisher.common.config.impl.TemplatesConfig;
+import coffee.cobalt.punisher.common.config.ConfigStore;
 import coffee.cobalt.punisher.common.punishment.PunishmentService;
 import coffee.cobalt.punisher.velocity.command.PunishmentBaseCommand;
 import com.google.inject.Inject;
@@ -25,8 +24,8 @@ import java.util.stream.Collectors;
 public final class HistoryCommand extends PunishmentBaseCommand {
 
     @Inject
-    public HistoryCommand(VelocityCommandManager<CommandSource> manager, ProxyServer proxy, PunishmentService service, MessagesConfig messages, TemplatesConfig templates) {
-        super(manager, proxy, service, messages, templates);
+    public HistoryCommand(VelocityCommandManager<CommandSource> manager, ProxyServer proxy, PunishmentService service, ConfigStore configs) {
+        super(manager, proxy, service, configs);
     }
 
     @Override
@@ -41,7 +40,7 @@ public final class HistoryCommand extends PunishmentBaseCommand {
 
         withPlayer(context, target -> service.history(target.uuid()).thenCompose(history -> {
             if (history.isEmpty()) {
-                reply(context.sender(), messages.getCommands().getHistoryEmpty(), Placeholder.unparsed("player", target.name()));
+                reply(context.sender(), messages().getCommands().getHistoryEmpty(), Placeholder.unparsed("player", target.name()));
                 return CompletableFuture.completedFuture(null);
             }
 
@@ -51,15 +50,15 @@ public final class HistoryCommand extends PunishmentBaseCommand {
             Set<UUID> issuers = entries.stream().map(Punishment::issuer).filter(Objects::nonNull).collect(Collectors.toSet());
 
             return service.playerNames(issuers).thenAccept(names -> {
-                reply(context.sender(), messages.getCommands().getHistoryHeader(),
+                reply(context.sender(), messages().getCommands().getHistoryHeader(),
                         Placeholder.unparsed("player", target.name()),
                         Placeholder.unparsed("page", Integer.toString(shown)),
                         Placeholder.unparsed("pages", Integer.toString(pages)));
 
                 for (Punishment entry : entries) {
                     String issuer = entry.issuer() == null ? null : names.getOrDefault(entry.issuer(), entry.issuer().toString());
-                    reply(context.sender(), PunishmentType.KICK.equals(entry.type()) ? messages.getCommands().getHistoryKick() : messages.getCommands().getHistoryEntry(),
-                            messages.placeholders(entry, target.name(), issuer),
+                    reply(context.sender(), PunishmentType.KICK.equals(entry.type()) ? messages().getCommands().getHistoryKick() : messages().getCommands().getHistoryEntry(),
+                            messages().placeholders(entry, target.name(), issuer),
                             Placeholder.parsed("status", status(entry)));
                 }
             });
@@ -67,7 +66,7 @@ public final class HistoryCommand extends PunishmentBaseCommand {
     }
 
     private String status(Punishment punishment) {
-        if (punishment.isRevoked()) return messages.getCommands().getStatusLifted();
-        return punishment.isActive() ? messages.getCommands().getStatusActive() : messages.getCommands().getStatusExpired();
+        if (punishment.isRevoked()) return messages().getCommands().getStatusLifted();
+        return punishment.isActive() ? messages().getCommands().getStatusActive() : messages().getCommands().getStatusExpired();
     }
 }

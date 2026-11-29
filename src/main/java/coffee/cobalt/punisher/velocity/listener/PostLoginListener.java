@@ -1,6 +1,7 @@
 package coffee.cobalt.punisher.velocity.listener;
 
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
+import coffee.cobalt.punisher.common.config.ConfigStore;
 import coffee.cobalt.punisher.common.config.impl.MessagesConfig;
 import coffee.cobalt.punisher.common.punishment.PunishmentService;
 import com.google.inject.Inject;
@@ -17,7 +18,7 @@ public final class PostLoginListener {
     private static final Logger LOGGER = LoggerFactory.getLogger(PostLoginListener.class);
 
     private final PunishmentService service;
-    private final MessagesConfig messages;
+    private final ConfigStore configs;
 
     @Subscribe
     public void onPostLogin(PostLoginEvent event) {
@@ -30,6 +31,7 @@ public final class PostLoginListener {
     }
 
     public void recheck(Player player) {
+        MessagesConfig messages = configs.get(MessagesConfig.class);
         service.describeActive(player.getUniqueId(), PunishmentType.BAN).whenComplete((ban, failure) -> {
             if (failure != null) {
                 LOGGER.error("Could not recheck whether {} is banned", player.getUsername(), failure);

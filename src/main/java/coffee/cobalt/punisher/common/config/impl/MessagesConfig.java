@@ -126,6 +126,15 @@ public class MessagesConfig {
         private String checkNone = "<gray><player> is not punished right now.";
         private String checkHeader = "<gray>Active punishments of <white><player></white>:";
         private String checkEntry = "<red><type></red> <gray>by <white><issuer></white> on <server>, <dark_gray>[<date>]</dark_gray> <gray>expires <white><expires></white> <dark_gray>(<remaining> left, #<id>)</dark_gray><gray>: <white><reason>";
+
+        @Comment({"", "The stats command counts every punishment of a type ever issued, lifted and expired ones included, with one reason line per reason."})
+        private String statsEmpty = "<gray>No <type> has been issued yet.";
+        private String statsHeader = "<gray>Stats for <white><type></white>: <white><total></white> issued, <white><active></white> active right now";
+        private String statsReason = "<dark_gray>-</dark_gray> <white><reason></white><gray>: <white><count>";
+
+        @Comment({"", "The reload command re-reads messages.yml and templates.yml on every server."})
+        private String reloaded = "<green>Messages and templates reloaded.";
+        private String reloadFailed = "<red>Could not reload, the old messages and templates stay in use. The console knows more.";
     }
 
     public Component render(String template, TagResolver... placeholders) {

@@ -11,6 +11,8 @@ import coffee.cobalt.punisher.velocity.command.impl.HistoryCommand;
 import coffee.cobalt.punisher.velocity.command.impl.KickCommand;
 import coffee.cobalt.punisher.velocity.command.impl.MuteCommand;
 import coffee.cobalt.punisher.velocity.command.PunishmentBaseCommand;
+import coffee.cobalt.punisher.velocity.command.impl.ReloadCommand;
+import coffee.cobalt.punisher.velocity.command.impl.StatsCommand;
 import coffee.cobalt.punisher.velocity.command.impl.UnbanCommand;
 import coffee.cobalt.punisher.velocity.command.impl.UnmuteCommand;
 import coffee.cobalt.punisher.velocity.listener.LoginListener;
@@ -81,6 +83,8 @@ public class CobaltPunisherVelocity {
                 CheckPunishmentCommand.class)) {
             injector.getInstance(command).register();
         }
+        injector.getInstance(ReloadCommand.class).register();
+        injector.getInstance(StatsCommand.class).register();
 
         proxy.getEventManager().register(instance, injector.getInstance(LoginListener.class));
         proxy.getEventManager().register(instance, injector.getInstance(PostLoginListener.class));

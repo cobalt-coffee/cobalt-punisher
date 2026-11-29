@@ -3,6 +3,7 @@ package coffee.cobalt.punisher.velocity.listener;
 import coffee.cobalt.punisher.api.event.BannedLoginAttemptEvent;
 import coffee.cobalt.punisher.api.event.EventBus;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
+import coffee.cobalt.punisher.common.config.ConfigStore;
 import coffee.cobalt.punisher.common.config.impl.MessagesConfig;
 import coffee.cobalt.punisher.common.punishment.PunishmentService;
 import com.google.inject.Inject;
@@ -20,11 +21,12 @@ public final class LoginListener {
     private static final Logger LOGGER = LoggerFactory.getLogger(LoginListener.class);
 
     private final PunishmentService service;
-    private final MessagesConfig messages;
+    private final ConfigStore configs;
     private final EventBus events;
 
     @Subscribe
     public EventTask onLogin(LoginEvent event) {
+        MessagesConfig messages = configs.get(MessagesConfig.class);
         return EventTask.resumeWhenComplete(service.describeActive(event.getPlayer().getUniqueId(), PunishmentType.BAN).handle((ban, failure) -> {
             if (failure != null) {
                 LOGGER.error("Could not check whether {} is banned, refusing the login", event.getPlayer().getUsername(), failure);

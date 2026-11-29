@@ -88,6 +88,21 @@ public final class JooqPunishmentRepository implements PunishmentRepository {
     }
 
     @Override
+    public Map<String, Integer> countByReason(PunishmentType type) {
+        return dsl.select(COBALT_PUNISHER_PUNISHMENTS.REASON, DSL.count())
+                .from(COBALT_PUNISHER_PUNISHMENTS)
+                .where(COBALT_PUNISHER_PUNISHMENTS.TYPE.eq(type.name()))
+                .groupBy(COBALT_PUNISHER_PUNISHMENTS.REASON)
+                .orderBy(DSL.count().desc(), COBALT_PUNISHER_PUNISHMENTS.REASON)
+                .fetchMap(COBALT_PUNISHER_PUNISHMENTS.REASON, DSL.count());
+    }
+
+    @Override
+    public int countActive(PunishmentType type, Instant now) {
+        return dsl.fetchCount(COBALT_PUNISHER_PUNISHMENTS, COBALT_PUNISHER_PUNISHMENTS.TYPE.eq(type.name()).and(inForce(now)));
+    }
+
+    @Override
     public boolean revoke(UUID target, PunishmentType type, @Nullable UUID revoker, Instant revokedAt) {
         return dsl.update(COBALT_PUNISHER_PUNISHMENTS)
                 .set(COBALT_PUNISHER_PUNISHMENTS.REVOKED_AT, revokedAt.toEpochMilli())

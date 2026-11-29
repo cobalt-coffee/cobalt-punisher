@@ -6,6 +6,7 @@ import coffee.cobalt.punisher.api.event.PunishmentResyncEvent;
 import coffee.cobalt.punisher.api.event.PunishmentRevokedEvent;
 import coffee.cobalt.punisher.api.punishment.Punishment;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
+import coffee.cobalt.punisher.common.config.ConfigStore;
 import coffee.cobalt.punisher.common.config.impl.MessagesConfig;
 import coffee.cobalt.punisher.common.config.impl.PunisherConfig;
 import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
@@ -28,7 +29,7 @@ import java.util.concurrent.TimeUnit;
 public final class VelocityPunishmentHandler implements PunishmentNotificationPacket.Handler {
 
     private final ProxyServer proxy;
-    private final MessagesConfig messages;
+    private final ConfigStore configs;
     private final PunisherConfig config;
     private final Provider<PostLoginListener> postLogin;
     private final EventBus events;
@@ -44,6 +45,7 @@ public final class VelocityPunishmentHandler implements PunishmentNotificationPa
 
     @Override
     public void handle(PunishmentNotificationPacket packet) {
+        MessagesConfig messages = configs.get(MessagesConfig.class);
         Punishment punishment = packet.getPunishment();
         TagResolver placeholders = messages.placeholders(packet);
 

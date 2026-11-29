@@ -28,6 +28,10 @@ public interface PunishmentRepository {
 
     int countOffences(UUID target, PunishmentType type, String reason);
 
+    Map<String, Integer> countByReason(PunishmentType type);
+
+    int countActive(PunishmentType type, Instant now);
+
     @CanIgnoreReturnValue
     boolean revoke(UUID target, PunishmentType type, @Nullable UUID revoker, Instant revokedAt);
 

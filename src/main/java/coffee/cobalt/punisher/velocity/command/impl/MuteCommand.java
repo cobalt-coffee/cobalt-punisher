@@ -1,8 +1,7 @@
 package coffee.cobalt.punisher.velocity.command.impl;
 
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
-import coffee.cobalt.punisher.common.config.impl.MessagesConfig;
-import coffee.cobalt.punisher.common.config.impl.TemplatesConfig;
+import coffee.cobalt.punisher.common.config.ConfigStore;
 import coffee.cobalt.punisher.common.punishment.PunishmentService;
 import coffee.cobalt.punisher.velocity.command.PunishmentBaseCommand;
 import com.google.inject.Inject;
@@ -14,8 +13,8 @@ import org.incendo.cloud.velocity.VelocityCommandManager;
 public final class MuteCommand extends PunishmentBaseCommand {
 
     @Inject
-    public MuteCommand(VelocityCommandManager<CommandSource> manager, ProxyServer proxy, PunishmentService service, MessagesConfig messages, TemplatesConfig templates) {
-        super(manager, proxy, service, messages, templates);
+    public MuteCommand(VelocityCommandManager<CommandSource> manager, ProxyServer proxy, PunishmentService service, ConfigStore configs) {
+        super(manager, proxy, service, configs);
     }
 
     @Override

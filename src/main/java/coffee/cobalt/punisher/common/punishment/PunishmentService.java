@@ -8,6 +8,7 @@ import coffee.cobalt.punisher.api.player.KnownPlayer;
 import coffee.cobalt.punisher.api.punishment.PunishResult;
 import coffee.cobalt.punisher.api.punishment.Punishment;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
+import coffee.cobalt.punisher.common.config.ConfigStore;
 import coffee.cobalt.punisher.common.config.impl.PunisherConfig;
 import coffee.cobalt.punisher.common.config.impl.TemplatesConfig;
 import coffee.cobalt.punisher.common.redis.pubsub.RedisSubService;
@@ -42,7 +43,7 @@ public class PunishmentService implements CobaltPunisherApi {
 
     private final PunishmentRepository punishments;
     private final PunisherConfig config;
-    private final TemplatesConfig templates;
+    private final ConfigStore configs;
     private final ExecutorService executor;
     private final TransactionalOrchestrator orchestrator;
     private final PunishmentNotificationPacket.Handler handler;
@@ -50,10 +51,10 @@ public class PunishmentService implements CobaltPunisherApi {
     private final EventBus events;
 
     @Inject
-    public PunishmentService(PunishmentRepository punishments, PunisherConfig config, TemplatesConfig templates, @DatabaseExecutor ExecutorService executor, TransactionalOrchestrator orchestrator, PunishmentNotificationPacket.Handler handler, RedisSubService redis, EventBus events) {
+    public PunishmentService(PunishmentRepository punishments, PunisherConfig config, ConfigStore configs, @DatabaseExecutor ExecutorService executor, TransactionalOrchestrator orchestrator, PunishmentNotificationPacket.Handler handler, RedisSubService redis, EventBus events) {
         this.punishments = punishments;
         this.config = config;
-        this.templates = templates;
+        this.configs = configs;
         this.executor = executor;
         this.orchestrator = orchestrator;
         this.handler = handler;
@@ -63,6 +64,7 @@ public class PunishmentService implements CobaltPunisherApi {
 
     @Override
     public CompletableFuture<PunishResult> punish(UUID target, @Nullable UUID issuer, PunishmentType type, String reason) {
+        TemplatesConfig templates = configs.get(TemplatesConfig.class);
         String name = templates.find(type, reason).orElseThrow(() -> new IllegalArgumentException("templates.yml has no " + type + " reason called " + reason));
         TemplatesConfig.Template template = templates.getTemplates().get(name);
 
@@ -160,6 +162,14 @@ public class PunishmentService implements CobaltPunisherApi {
         return async(() -> punishments.findHistory(target));
     }
 
+    public CompletableFuture<Map<String, Integer>> countByReason(PunishmentType type) {
+        return async(() -> punishments.countByReason(type));
+    }
+
+    public CompletableFuture<Integer> countActive(PunishmentType type) {
+        return async(() -> punishments.countActive(type, Instant.now()));
+    }
+
     public CompletableFuture<PunishmentNotificationPacket> describe(Punishment punishment) {
         return async(() -> describeNow(punishment));
     }
@@ -189,7 +199,7 @@ public class PunishmentService implements CobaltPunisherApi {
 
     @Override
     public List<String> reasons(PunishmentType type) {
-        return templates.reasons(type);
+        return configs.get(TemplatesConfig.class).reasons(type);
     }
 
     @Override

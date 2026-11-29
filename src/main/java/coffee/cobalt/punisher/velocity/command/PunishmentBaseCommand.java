@@ -2,6 +2,7 @@ package coffee.cobalt.punisher.velocity.command;
 
 import coffee.cobalt.punisher.api.punishment.PunishResult;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
+import coffee.cobalt.punisher.common.config.ConfigStore;
 import coffee.cobalt.punisher.common.config.impl.MessagesConfig;
 import coffee.cobalt.punisher.common.config.impl.TemplatesConfig;
 import coffee.cobalt.punisher.api.player.KnownPlayer;
@@ -36,10 +37,18 @@ public abstract class PunishmentBaseCommand {
     protected final VelocityCommandManager<CommandSource> manager;
     protected final ProxyServer proxy;
     protected final PunishmentService service;
-    protected final MessagesConfig messages;
-    protected final TemplatesConfig templates;
+    protected final ConfigStore configs;
 
     public abstract void register();
+
+    // Looked up per use so a reload reaches commands that are already registered.
+    protected MessagesConfig messages() {
+        return configs.get(MessagesConfig.class);
+    }
+
+    protected TemplatesConfig templates() {
+        return configs.get(TemplatesConfig.class);
+    }
 
     protected Command.Builder<CommandSource> builder(String name) {
         return manager.commandBuilder(name)
@@ -49,19 +58,19 @@ public abstract class PunishmentBaseCommand {
     }
 
     protected SuggestionProvider<CommandSource> reasons(PunishmentType type) {
-        return SuggestionProvider.blockingStrings((context, input) -> templates.reasons(type));
+        return SuggestionProvider.blockingStrings((context, input) -> templates().reasons(type));
     }
 
     protected void punish(CommandContext<CommandSource> context, PunishmentType type) {
         UUID issuer = context.sender() instanceof Player player ? player.getUniqueId() : null;
         String input = context.get("reason");
-        Optional<String> reason = templates.find(type, input);
+        Optional<String> reason = templates().find(type, input);
 
         if (reason.isEmpty()) {
-            reply(context.sender(), messages.getCommands().getUnknownReason(),
+            reply(context.sender(), messages().getCommands().getUnknownReason(),
                     Placeholder.unparsed("reason", input),
                     Placeholder.unparsed("type", type.name().toLowerCase(Locale.ROOT)),
-                    Placeholder.unparsed("reasons", String.join(", ", templates.reasons(type))));
+                    Placeholder.unparsed("reasons", String.join(", ", templates().reasons(type))));
             return;
         }
 
@@ -71,9 +80,9 @@ public abstract class PunishmentBaseCommand {
             }
 
             return service.describe(result.punishment()).thenAccept(existing -> {
-                reply(context.sender(), messages.getCommands().getAlreadyPunished(), messages.placeholders(existing));
+                reply(context.sender(), messages().getCommands().getAlreadyPunished(), messages().placeholders(existing));
                 if (PunishmentType.BAN.equals(type)) {
-                    proxy.getPlayer(target.uuid()).ifPresent(player -> player.disconnect(messages.render(messages.playerMessage(existing.getPunishment()), messages.placeholders(existing))));
+                    proxy.getPlayer(target.uuid()).ifPresent(player -> player.disconnect(messages().render(messages().playerMessage(existing.getPunishment()), messages().placeholders(existing))));
                 }
             });
         });
@@ -90,7 +99,7 @@ public abstract class PunishmentBaseCommand {
 
         withPlayer(context, target -> service.revoke(target.uuid(), type, revoker).thenAccept(lifted -> {
             if (lifted.isEmpty()) {
-                reply(context.sender(), messages.getCommands().getNotActive(),
+                reply(context.sender(), messages().getCommands().getNotActive(),
                         Placeholder.unparsed("player", target.name()),
                         Placeholder.unparsed("type", type.name().toLowerCase(Locale.ROOT)));
             }
@@ -98,13 +107,13 @@ public abstract class PunishmentBaseCommand {
     }
 
     protected void withPlayer(CommandContext<CommandSource> context, Function<KnownPlayer, CompletableFuture<Void>> action) {
-        withPlayer(context, service::findPlayer, messages.getCommands().getPlayerNotFound(), action);
+        withPlayer(context, service::findPlayer, messages().getCommands().getPlayerNotFound(), action);
     }
 
     // Recording a kick for someone who is not here would announce a kick that never happened.
     protected void withOnlinePlayer(CommandContext<CommandSource> context, Function<KnownPlayer, CompletableFuture<Void>> action) {
         withPlayer(context, name -> CompletableFuture.completedFuture(proxy.getPlayer(name).map(player -> new KnownPlayer(player.getUniqueId(), player.getUsername()))),
-                messages.getCommands().getNotOnline(), action);
+                messages().getCommands().getNotOnline(), action);
     }
 
     private void withPlayer(CommandContext<CommandSource> context, Function<String, CompletableFuture<Optional<KnownPlayer>>> lookup, String notFound, Function<KnownPlayer, CompletableFuture<Void>> action) {
@@ -117,17 +126,17 @@ public abstract class PunishmentBaseCommand {
                 }))
                 .exceptionally(exception -> {
                     if (exception.getCause() instanceof CancellationException) {
-                        reply(context.sender(), messages.getCommands().getCancelled());
+                        reply(context.sender(), messages().getCommands().getCancelled());
                         return null;
                     }
 
                     LOGGER.error("A punishment command of {} failed", context.sender() instanceof Player player ? player.getUsername() : "the console", exception);
-                    reply(context.sender(), messages.getCommands().getFailed());
+                    reply(context.sender(), messages().getCommands().getFailed());
                     return null;
                 });
     }
 
     protected void reply(CommandSource sender, String template, TagResolver... placeholders) {
-        sender.sendMessage(messages.render(template, placeholders));
+        sender.sendMessage(messages().render(template, placeholders));
     }
 }
