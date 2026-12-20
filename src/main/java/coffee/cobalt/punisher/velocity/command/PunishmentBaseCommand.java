@@ -7,6 +7,7 @@ import coffee.cobalt.punisher.common.config.impl.MessagesConfig;
 import coffee.cobalt.punisher.common.config.impl.TemplatesConfig;
 import coffee.cobalt.punisher.api.player.KnownPlayer;
 import coffee.cobalt.punisher.common.punishment.PunishmentService;
+import coffee.cobalt.punisher.velocity.player.NetworkPlayers;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
@@ -36,6 +37,7 @@ public abstract class PunishmentBaseCommand {
 
     protected final VelocityCommandManager<CommandSource> manager;
     protected final ProxyServer proxy;
+    protected final NetworkPlayers players;
     protected final PunishmentService service;
     protected final ConfigStore configs;
 
@@ -53,8 +55,7 @@ public abstract class PunishmentBaseCommand {
     protected Command.Builder<CommandSource> builder(String name) {
         return manager.commandBuilder(name)
                 .permission("cobaltpunisher." + name)
-                .required("player", StringParser.stringParser(), SuggestionProvider.blockingStrings((context, input) ->
-                        proxy.getAllPlayers().stream().map(Player::getUsername).toList()));
+                .required("player", StringParser.stringParser(), SuggestionProvider.blockingStrings((context, input) -> players.names()));
     }
 
     protected SuggestionProvider<CommandSource> reasons(PunishmentType type) {
@@ -112,7 +113,7 @@ public abstract class PunishmentBaseCommand {
 
     // Recording a kick for someone who is not here would announce a kick that never happened.
     protected void withOnlinePlayer(CommandContext<CommandSource> context, Function<KnownPlayer, CompletableFuture<Void>> action) {
-        withPlayer(context, name -> CompletableFuture.completedFuture(proxy.getPlayer(name).map(player -> new KnownPlayer(player.getUniqueId(), player.getUsername()))),
+        withPlayer(context, name -> CompletableFuture.completedFuture(players.find(name)),
                 messages().getCommands().getNotOnline(), action);
     }
 

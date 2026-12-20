@@ -17,6 +17,7 @@ import coffee.cobalt.punisher.velocity.command.impl.UnbanCommand;
 import coffee.cobalt.punisher.velocity.command.impl.UnmuteCommand;
 import coffee.cobalt.punisher.velocity.listener.LoginListener;
 import coffee.cobalt.punisher.velocity.listener.PostLoginListener;
+import coffee.cobalt.punisher.velocity.player.NetworkPlayers;
 import com.google.inject.Inject;
 import com.google.inject.Injector;
 import com.velocitypowered.api.event.EventHandler;
@@ -85,6 +86,7 @@ public class CobaltPunisherVelocity {
         }
         injector.getInstance(ReloadCommand.class).register();
         injector.getInstance(StatsCommand.class).register();
+        injector.getInstance(NetworkPlayers.class).start();
 
         proxy.getEventManager().register(instance, injector.getInstance(LoginListener.class));
         proxy.getEventManager().register(instance, injector.getInstance(PostLoginListener.class));
@@ -96,6 +98,7 @@ public class CobaltPunisherVelocity {
         if (injector == null) return;
 
         CobaltPunisherApi.unregister();
+        injector.getInstance(NetworkPlayers.class).close();
         RedisModule.close(injector);
         DatabaseModule.close(injector);
     }
