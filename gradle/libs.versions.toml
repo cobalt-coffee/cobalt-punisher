@@ -1,6 +1,6 @@
 [versions]
 paper-api = "26.3.build.231-stable"
-velocity-api = "4.3.1"
+velocity-api = "4.4.1"
 lombok = "1.18.48"
 run-paper = "3.1.0"
 invui = "2.5.0"
