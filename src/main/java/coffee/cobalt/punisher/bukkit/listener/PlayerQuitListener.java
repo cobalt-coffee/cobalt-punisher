@@ -31,6 +31,6 @@ public final class PlayerQuitListener implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        mutes.evict(event.getPlayer().getUniqueId());
+        mutes.leave(event.getPlayer().getUniqueId(), event.getPlayer().getLastLogin());
     }
 }
