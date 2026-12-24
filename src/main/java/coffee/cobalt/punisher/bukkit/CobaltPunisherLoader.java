@@ -12,7 +12,6 @@ import org.jspecify.annotations.NonNull;
 public final class CobaltPunisherLoader implements PluginLoader {
 
     private static final String[] LIBRARIES = {
-            "xyz.xenondevs.invui:invui:2.3.2",
             "com.google.inject:guice:7.0.0",
     };
 
@@ -25,7 +24,6 @@ public final class CobaltPunisherLoader implements PluginLoader {
         }
 
         resolver.addRepository(new RemoteRepository.Builder("central", "default", MavenLibraryResolver.MAVEN_CENTRAL_DEFAULT_MIRROR).build());
-        resolver.addRepository(new RemoteRepository.Builder("xenondevs", "default", "https://repo.xenondevs.xyz/releases").build());
 
         classpathBuilder.addLibrary(resolver);
     }

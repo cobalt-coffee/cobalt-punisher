@@ -21,9 +21,6 @@ allprojects {
 
         // PaperMC
         maven("https://repo.papermc.io/repository/maven-public/")
-
-        // InvUI
-        maven("https://repo.xenondevs.xyz/releases")
     }
 
     dependencies {
@@ -47,7 +44,6 @@ allprojects {
 
 dependencies {
     api(project(":api"))
-    compileOnly(libs.invui)
 
     compileOnly(libs.velocity.api)
     annotationProcessor(libs.velocity.api)

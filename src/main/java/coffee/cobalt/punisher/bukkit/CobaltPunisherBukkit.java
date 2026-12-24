@@ -14,7 +14,6 @@ import com.google.inject.Injector;
 import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
-import xyz.xenondevs.invui.InvUI;
 
 @Getter
 public class CobaltPunisherBukkit extends JavaPlugin {
@@ -27,7 +26,6 @@ public class CobaltPunisherBukkit extends JavaPlugin {
     @Override
     public void onEnable() {
         instance = this;
-        InvUI.getInstance().setPlugin(instance);
 
         injector = CobaltModule.createInjector(new BukkitModule(instance));
         if (injector == null) {
