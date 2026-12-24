@@ -9,10 +9,12 @@ import de.exlll.configlib.PostProcess;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.ParsingException;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.jetbrains.annotations.Nullable;
 
+import java.lang.reflect.Field;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -195,6 +197,20 @@ public class MessagesConfig {
             DateTimeFormatter.ofPattern(dateFormat).withZone(ZoneId.systemDefault()).format(Instant.now());
         } catch (IllegalArgumentException exception) {
             throw new IllegalArgumentException("messages.yml: dateFormat: " + exception.getMessage());
+        }
+
+        validateMessages("screens", screens);
+        validateMessages("notifications", notifications);
+        validateMessages("commands", commands);
+    }
+
+    private static void validateMessages(String section, Object messages) {
+        for (Field field : messages.getClass().getDeclaredFields()) {
+            try {
+                MiniMessage.miniMessage().deserialize((String) field.get(messages));
+            } catch (ParsingException | IllegalAccessException exception) {
+                throw new IllegalArgumentException("messages.yml: " + section + "." + field.getName() + ": " + exception.getMessage());
+            }
         }
     }
 }
