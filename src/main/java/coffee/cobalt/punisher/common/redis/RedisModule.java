@@ -1,6 +1,7 @@
 package coffee.cobalt.punisher.common.redis;
 
 import coffee.cobalt.punisher.common.config.ConfigStore;
+import coffee.cobalt.punisher.common.punishment.PunishmentAnnouncer;
 import coffee.cobalt.punisher.common.redis.pubsub.RedisSubService;
 import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
 import coffee.cobalt.punisher.common.redis.pubsub.impl.ReloadPacket;
@@ -18,10 +19,10 @@ public final class RedisModule extends AbstractModule {
 
     @Provides
     @Singleton
-    public RedisSubService redisSubService(RedisConnection connection, PunishmentNotificationPacket.Handler handler, ConfigStore configs) {
-        final RedisSubService redisSubService = new RedisSubService(connection, "cobalt-punisher", handler::resync);
+    public RedisSubService redisSubService(RedisConnection connection, PunishmentAnnouncer announcer, ConfigStore configs) {
+        final RedisSubService redisSubService = new RedisSubService(connection, "cobalt-punisher", announcer::resync);
 
-        redisSubService.register("punishment-notification", PunishmentNotificationPacket.class, handler::handle);
+        redisSubService.register("punishment-notification", PunishmentNotificationPacket.class, announcer::receive);
         redisSubService.register("reload", ReloadPacket.class, packet -> configs.reload());
 
         return redisSubService;

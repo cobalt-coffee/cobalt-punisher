@@ -56,7 +56,7 @@ public final class RedisSubService implements AutoCloseable {
         @Override
         public void onSubscribe(String channel, int subscribedChannels) {
             connected = true;
-            if (subscribed.getCount() == 0) {
+            if (started) {
                 resync.run();
             }
             subscribed.countDown();
@@ -67,6 +67,8 @@ public final class RedisSubService implements AutoCloseable {
     private final ScheduledExecutorService pinger = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().name("CobaltPunisher-Redis-ping").daemon().factory());
     private volatile boolean running = true;
     private volatile boolean connected;
+    // Any subscription after startup, a late first one included, may have missed packets.
+    private volatile boolean started;
 
     public RedisSubService(RedisConnection connection, String channel, Runnable resync) {
         this(connection, channel, UUID.randomUUID().toString(), resync);
@@ -108,6 +110,7 @@ public final class RedisSubService implements AutoCloseable {
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
         }
+        started = true;
     }
 
     @CanIgnoreReturnValue

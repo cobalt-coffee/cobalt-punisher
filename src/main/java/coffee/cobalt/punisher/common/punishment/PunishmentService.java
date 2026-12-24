@@ -11,7 +11,6 @@ import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.config.ConfigStore;
 import coffee.cobalt.punisher.common.config.impl.PunisherConfig;
 import coffee.cobalt.punisher.common.config.impl.TemplatesConfig;
-import coffee.cobalt.punisher.common.redis.pubsub.RedisSubService;
 import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
 import coffee.cobalt.punisher.common.storage.DatabaseExecutor;
 import coffee.cobalt.punisher.common.storage.TransactionalOrchestrator;
@@ -46,19 +45,17 @@ public class PunishmentService implements CobaltPunisherApi {
     private final ConfigStore configs;
     private final ExecutorService executor;
     private final TransactionalOrchestrator orchestrator;
-    private final PunishmentNotificationPacket.Handler handler;
-    private final RedisSubService redis;
+    private final PunishmentAnnouncer announcer;
     private final EventBus events;
 
     @Inject
-    public PunishmentService(PunishmentRepository punishments, PunisherConfig config, ConfigStore configs, @DatabaseExecutor ExecutorService executor, TransactionalOrchestrator orchestrator, PunishmentNotificationPacket.Handler handler, RedisSubService redis, EventBus events) {
+    public PunishmentService(PunishmentRepository punishments, PunisherConfig config, ConfigStore configs, @DatabaseExecutor ExecutorService executor, TransactionalOrchestrator orchestrator, PunishmentAnnouncer announcer, EventBus events) {
         this.punishments = punishments;
         this.config = config;
         this.configs = configs;
         this.executor = executor;
         this.orchestrator = orchestrator;
-        this.handler = handler;
-        this.redis = redis;
+        this.announcer = announcer;
         this.events = events;
     }
 
@@ -105,7 +102,7 @@ public class PunishmentService implements CobaltPunisherApi {
             });
 
             if (result.status() == PunishResult.Status.ISSUED) {
-                notify(result.punishment());
+                announcer.announce(describeNow(result.punishment()));
             }
 
             return result;
@@ -142,7 +139,7 @@ public class PunishmentService implements CobaltPunisherApi {
                 });
             });
 
-            revoked.ifPresent(this::notify);
+            revoked.map(this::describeNow).ifPresent(announcer::announce);
             return revoked;
         });
     }
@@ -207,20 +204,14 @@ public class PunishmentService implements CobaltPunisherApi {
         return events;
     }
 
-    private void notify(Punishment punishment) {
-        PunishmentNotificationPacket packet = describeNow(punishment);
-
-        handler.handle(packet);
-        try {
-            redis.publish(packet);
-        } catch (RuntimeException exception) {
-            LOGGER.error("Stored {} {} but could not tell the other servers about it", punishment.type(), punishment.id(), exception);
-        }
-    }
-
     private PunishmentNotificationPacket describeNow(Punishment punishment) {
         UUID actor = punishment.isRevoked() ? punishment.revokedBy() : punishment.issuer();
-        Map<UUID, String> names = punishments.playerNames(actor == null ? List.of(punishment.target()) : List.of(punishment.target(), actor));
+        Map<UUID, String> names = Map.of();
+        try {
+            names = punishments.playerNames(actor == null ? List.of(punishment.target()) : List.of(punishment.target(), actor));
+        } catch (RuntimeException exception) {
+            LOGGER.error("Could not look up the names for {} {}, showing UUIDs instead", punishment.type(), punishment.id(), exception);
+        }
 
         return new PunishmentNotificationPacket(
                 punishment,
