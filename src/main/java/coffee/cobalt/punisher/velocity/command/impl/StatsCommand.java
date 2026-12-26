@@ -38,6 +38,7 @@ import java.util.stream.Stream;
 public final class StatsCommand extends CobaltPunisherBaseCommand {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(StatsCommand.class);
+    private static final int SHOWN_REASONS = 20;
 
     private final PunishmentService service;
 
@@ -81,9 +82,12 @@ public final class StatsCommand extends CobaltPunisherBaseCommand {
                     Placeholder.unparsed("total", Integer.toString(reasons.values().stream().mapToInt(Integer::intValue).sum())),
                     Placeholder.unparsed("active", Integer.toString(active)));
 
-            reasons.forEach((reason, count) -> reply(context.sender(), messages().getCommands().getStatsReason(),
-                    Placeholder.unparsed("reason", reason),
-                    Placeholder.unparsed("count", Integer.toString(count))));
+            reasons.entrySet().stream().limit(SHOWN_REASONS).forEach(entry -> reply(context.sender(), messages().getCommands().getStatsReason(),
+                    Placeholder.unparsed("reason", entry.getKey()),
+                    Placeholder.unparsed("count", Integer.toString(entry.getValue()))));
+            if (reasons.size() > SHOWN_REASONS) {
+                reply(context.sender(), messages().getCommands().getStatsMore(), Placeholder.unparsed("count", Integer.toString(reasons.size() - SHOWN_REASONS)));
+            }
             return null;
         }).exceptionally(exception -> {
             LOGGER.error("Could not count the {} punishments", type, exception);

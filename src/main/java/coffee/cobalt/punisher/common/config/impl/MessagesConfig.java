@@ -146,14 +146,20 @@ public class MessagesConfig {
         private String checkHeader = "<gray>Active punishments of <white><player></white>:";
         private String checkEntry = "<red><type></red> <gray>by <white><issuer></white> on <server>, <dark_gray>[<date>]</dark_gray> <gray>expires <white><expires></white> <dark_gray>(<remaining> left, #<id>)</dark_gray><gray>: <white><reason>";
 
-        @Comment({"", "The stats command counts every punishment of a type ever issued, lifted and expired ones included, with one reason line per reason."})
+        @Comment({"", "The stats command counts every punishment of a type ever issued, lifted and expired ones included, with one reason line for each of the 20 most common reasons."})
         private String statsEmpty = "<gray>No <type> has been issued yet.";
         private String statsHeader = "<gray>Stats for <white><type></white>: <white><total></white> issued, <white><active></white> active right now";
         private String statsReason = "<dark_gray>-</dark_gray> <white><reason></white><gray>: <white><count>";
+        private String statsMore = "<gray>and <white><count></white> less common reasons";
 
         @Comment({"", "The reload command re-reads messages.yml and templates.yml on every server."})
         private String reloaded = "<green>Messages and templates reloaded.";
         private String reloadFailed = "<red>Could not reload, the old messages and templates stay in use. The console knows more.";
+
+        @Comment({"", "The import command copies the punishments and player names of LiteBans, which has to be installed on the proxy while it runs."})
+        private String importNotInstalled = "<red>LiteBans has to be installed on this proxy and connected to its database, it can be removed after the import.";
+        private String importStarted = "<gray>Importing from LiteBans, this can take a while...";
+        private String imported = "<green>Imported <white><punishments></white> punishments and <white><players></white> players, skipped <white><skipped></white> punishments. <gray>The console lists what was skipped. Now remove LiteBans everywhere and restart the network.";
     }
 
     public Component render(String template, TagResolver... placeholders) {

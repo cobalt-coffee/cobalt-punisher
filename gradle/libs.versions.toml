@@ -16,12 +16,14 @@ guice = "7.0.0"
 shadow = "9.6.1"
 junit = "6.1.3"
 voicechat-api = "2.6.27"
+litebans-api = "0.6.1"
 
 [libraries]
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper-api" }
 velocity-api = { module = "com.velocitypowered:velocity-api", version.ref = "velocity-api" }
 lombok = { group = "org.projectlombok", name = "lombok", version.ref = "lombok" }
 voicechat-api = { group = "de.maxhenkel.voicechat", name = "voicechat-api", version.ref = "voicechat-api" }
+litebans-api = { group = "com.gitlab.ruany", name = "LiteBansAPI", version.ref = "litebans-api" }
 
 # Cloud v2 command framework
 cloud-core = { group = "org.incendo", name = "cloud-core", version.ref = "cloud" }

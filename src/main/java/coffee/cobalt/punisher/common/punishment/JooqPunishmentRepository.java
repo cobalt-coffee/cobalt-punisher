@@ -20,6 +20,7 @@ package coffee.cobalt.punisher.common.punishment;
 import coffee.cobalt.punisher.api.player.KnownPlayer;
 import coffee.cobalt.punisher.api.punishment.Punishment;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
+import coffee.cobalt.punisher.common.storage.jooq.tables.records.CobaltPunisherPlayersRecord;
 import coffee.cobalt.punisher.common.storage.jooq.tables.records.CobaltPunisherPunishmentsRecord;
 import com.google.inject.Inject;
 import org.jetbrains.annotations.Nullable;
@@ -33,6 +34,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.SequencedMap;
 import java.util.UUID;
 
 import static coffee.cobalt.punisher.common.storage.jooq.tables.CobaltPunisherPlayers.COBALT_PUNISHER_PLAYERS;
@@ -54,17 +56,14 @@ public final class JooqPunishmentRepository implements PunishmentRepository {
 
     @Override
     public void insert(Punishment punishment) {
-        dsl.insertInto(COBALT_PUNISHER_PUNISHMENTS)
-                .set(COBALT_PUNISHER_PUNISHMENTS.ID, punishment.id())
-                .set(COBALT_PUNISHER_PUNISHMENTS.TARGET, punishment.target())
-                .set(COBALT_PUNISHER_PUNISHMENTS.ISSUER, punishment.issuer())
-                .set(COBALT_PUNISHER_PUNISHMENTS.TYPE, punishment.type().name())
-                .set(COBALT_PUNISHER_PUNISHMENTS.REASON, punishment.reason())
-                .set(COBALT_PUNISHER_PUNISHMENTS.SERVER, punishment.server())
-                .set(COBALT_PUNISHER_PUNISHMENTS.ISSUED_AT, punishment.issuedAt().toEpochMilli())
-                .set(COBALT_PUNISHER_PUNISHMENTS.EXPIRES_AT, epochMilli(punishment.expiresAt()))
-                .set(COBALT_PUNISHER_PUNISHMENTS.REVOKED_AT, epochMilli(punishment.revokedAt()))
-                .set(COBALT_PUNISHER_PUNISHMENTS.REVOKED_BY, punishment.revokedBy())
+        dsl.insertInto(COBALT_PUNISHER_PUNISHMENTS).set(toRecord(punishment)).execute();
+    }
+
+    @Override
+    public int insertMissing(Collection<Punishment> punishments) {
+        return dsl.insertInto(COBALT_PUNISHER_PUNISHMENTS)
+                .set(punishments.stream().map(JooqPunishmentRepository::toRecord).toList())
+                .onDuplicateKeyIgnore()
                 .execute();
     }
 
@@ -132,14 +131,33 @@ public final class JooqPunishmentRepository implements PunishmentRepository {
 
     @Override
     public void upsertPlayer(UUID uuid, String name, Instant seenAt) {
-        dsl.insertInto(COBALT_PUNISHER_PLAYERS)
-                .set(COBALT_PUNISHER_PLAYERS.UUID, uuid)
+        // Not onConflict().doUpdate(): for MYSQL jOOQ writes that with an alias that MariaDB rejects.
+        int updated = dsl.update(COBALT_PUNISHER_PLAYERS)
                 .set(COBALT_PUNISHER_PLAYERS.NAME, name)
                 .set(COBALT_PUNISHER_PLAYERS.LAST_SEEN, seenAt.toEpochMilli())
-                .onConflict(COBALT_PUNISHER_PLAYERS.UUID)
-                .doUpdate()
-                .set(COBALT_PUNISHER_PLAYERS.NAME, name)
-                .set(COBALT_PUNISHER_PLAYERS.LAST_SEEN, seenAt.toEpochMilli())
+                .where(COBALT_PUNISHER_PLAYERS.UUID.eq(uuid))
+                .execute();
+
+        if (updated == 0) {
+            dsl.insertInto(COBALT_PUNISHER_PLAYERS)
+                    .set(COBALT_PUNISHER_PLAYERS.UUID, uuid)
+                    .set(COBALT_PUNISHER_PLAYERS.NAME, name)
+                    .set(COBALT_PUNISHER_PLAYERS.LAST_SEEN, seenAt.toEpochMilli())
+                    .onDuplicateKeyIgnore()
+                    .execute();
+        }
+    }
+
+    @Override
+    public int insertMissingPlayers(SequencedMap<KnownPlayer, Instant> lastSeen) {
+        return dsl.insertInto(COBALT_PUNISHER_PLAYERS)
+                .set(lastSeen.entrySet().stream()
+                        .map(entry -> new CobaltPunisherPlayersRecord()
+                                .setUuid(entry.getKey().uuid())
+                                .setName(entry.getKey().name())
+                                .setLastSeen(entry.getValue().toEpochMilli()))
+                        .toList())
+                .onDuplicateKeyIgnore()
                 .execute();
     }
 
@@ -168,6 +186,20 @@ public final class JooqPunishmentRepository implements PunishmentRepository {
         return COBALT_PUNISHER_PUNISHMENTS.TYPE.ne(PunishmentType.KICK.name())
                 .and(COBALT_PUNISHER_PUNISHMENTS.REVOKED_AT.isNull())
                 .and(COBALT_PUNISHER_PUNISHMENTS.EXPIRES_AT.isNull().or(COBALT_PUNISHER_PUNISHMENTS.EXPIRES_AT.gt(now.toEpochMilli())));
+    }
+
+    private static CobaltPunisherPunishmentsRecord toRecord(Punishment punishment) {
+        return new CobaltPunisherPunishmentsRecord()
+                .setId(punishment.id())
+                .setTarget(punishment.target())
+                .setIssuer(punishment.issuer())
+                .setType(punishment.type().name())
+                .setReason(punishment.reason())
+                .setServer(punishment.server())
+                .setIssuedAt(punishment.issuedAt().toEpochMilli())
+                .setExpiresAt(epochMilli(punishment.expiresAt()))
+                .setRevokedAt(epochMilli(punishment.revokedAt()))
+                .setRevokedBy(punishment.revokedBy());
     }
 
     private static Punishment toPunishment(CobaltPunisherPunishmentsRecord record) {

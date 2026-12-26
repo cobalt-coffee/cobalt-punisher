@@ -25,6 +25,7 @@ import coffee.cobalt.punisher.common.storage.DatabaseModule;
 import coffee.cobalt.punisher.velocity.command.impl.BanCommand;
 import coffee.cobalt.punisher.velocity.command.impl.CheckPunishmentCommand;
 import coffee.cobalt.punisher.velocity.command.impl.HistoryCommand;
+import coffee.cobalt.punisher.velocity.command.impl.ImportCommand;
 import coffee.cobalt.punisher.velocity.command.impl.KickCommand;
 import coffee.cobalt.punisher.velocity.command.impl.MuteCommand;
 import coffee.cobalt.punisher.velocity.command.PunishmentBaseCommand;
@@ -43,6 +44,7 @@ import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.LoginEvent;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
+import com.velocitypowered.api.plugin.Dependency;
 import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.ProxyServer;
@@ -58,7 +60,8 @@ import java.util.List;
         id = "cobalt-punisher",
         name = "CobaltPunisher",
         version = "1.0",
-        authors = {"Mio", "Justus"}
+        authors = {"Mio", "Justus"},
+        dependencies = @Dependency(id = "litebans", optional = true)
 )
 @Getter
 public class CobaltPunisherVelocity {
@@ -103,6 +106,7 @@ public class CobaltPunisherVelocity {
         }
         injector.getInstance(ReloadCommand.class).register();
         injector.getInstance(StatsCommand.class).register();
+        injector.getInstance(ImportCommand.class).register();
         injector.getInstance(NetworkPlayers.class).start();
 
         proxy.getEventManager().register(instance, injector.getInstance(LoginListener.class));

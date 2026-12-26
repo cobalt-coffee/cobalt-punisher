@@ -44,6 +44,17 @@ public class DatabaseConfig {
     private String username = "root";
     private String password = "";
 
+    @Comment({
+            "",
+            "How the connection is encrypted. Empty leaves it to the database driver: POSTGRES then encrypts when the server can,",
+            "MYSQL refuses servers without TLS and most logins to a MySQL 8 server with a self-signed certificate.",
+            "  disable      no encryption, for a MySQL or MariaDB server without TLS",
+            "  trust        encrypted, but accepts any certificate, such as MySQL 8's own. POSTGRES calls this require",
+            "  verify-full  encrypted, and the certificate has to be valid for the host above",
+            "Only use disable or trust when nobody else can get in between this server and the database."
+    })
+    private String sslMode = "";
+
     @Comment({"", "Maximum connections in the pool."})
     private int poolSize = 8;
 
@@ -95,8 +106,8 @@ public class DatabaseConfig {
 
         public String jdbcUrl(DatabaseConfig config) {
             return switch (this) {
-                case POSTGRES -> "jdbc:postgresql://%s:%d/%s".formatted(config.host, config.port, config.database);
-                case MYSQL -> "jdbc:mariadb://%s:%d/%s".formatted(config.host, config.port, config.database);
+                case POSTGRES -> "jdbc:postgresql://%s:%d/%s".formatted(config.host, config.port, config.database) + (config.sslMode.isBlank() ? "" : "?sslmode=" + config.sslMode);
+                case MYSQL -> "jdbc:mariadb://%s:%d/%s".formatted(config.host, config.port, config.database) + (config.sslMode.isBlank() ? "" : "?sslMode=" + config.sslMode);
             };
         }
 

@@ -21,6 +21,11 @@ allprojects {
 
         // PaperMC
         maven("https://repo.papermc.io/repository/maven-public/")
+
+        // LiteBans API
+        maven("https://jitpack.io") {
+            content { includeGroup("com.gitlab.ruany") }
+        }
     }
 
     dependencies {
@@ -47,6 +52,7 @@ dependencies {
 
     compileOnly(libs.velocity.api)
     annotationProcessor(libs.velocity.api)
+    compileOnly(libs.litebans.api)
 
     implementation(libs.cloud.core)
     implementation(libs.cloud.velocity)

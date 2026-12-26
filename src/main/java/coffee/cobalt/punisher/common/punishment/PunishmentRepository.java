@@ -29,6 +29,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.SequencedMap;
 import java.util.UUID;
 
 public interface PunishmentRepository {
@@ -36,6 +37,11 @@ public interface PunishmentRepository {
     PunishmentRepository with(DSLContext ctx);
 
     void insert(Punishment punishment);
+
+    /**
+     * @return how many were stored, leaving out those whose id already exists
+     */
+    int insertMissing(Collection<Punishment> punishments);
 
     Optional<Punishment> findActive(UUID target, PunishmentType type, Instant now);
 
@@ -53,6 +59,14 @@ public interface PunishmentRepository {
     boolean revoke(UUID target, PunishmentType type, @Nullable UUID revoker, Instant revokedAt);
 
     void upsertPlayer(UUID uuid, String name, Instant seenAt);
+
+    /**
+     * The first entry wins when a player is in there more than once.
+     *
+     * @param lastSeen players and when they were last seen
+     * @return how many were stored, leaving out players who are already known
+     */
+    int insertMissingPlayers(SequencedMap<KnownPlayer, Instant> lastSeen);
 
     Optional<KnownPlayer> findPlayer(String name);
 
