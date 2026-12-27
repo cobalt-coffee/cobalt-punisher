@@ -30,7 +30,21 @@ publishing {
     publications {
         create<MavenPublication>("maven") {
             artifactId = base.archivesName.get()
+            System.getenv("GITHUB_RUN_NUMBER")?.let {
+                version = "${project.version}.$it"
+            }
             from(components["java"])
+        }
+    }
+
+    repositories {
+        maven {
+            name = "reposilite"
+            url = uri("https://repo.mio-entertainment.com/public")
+            credentials {
+                username = System.getenv("REPOSILITE_USERNAME")
+                password = System.getenv("REPOSILITE_PASSWORD")
+            }
         }
     }
 }
