@@ -19,7 +19,8 @@ package coffee.cobalt.punisher.velocity.command.impl;
 
 import coffee.cobalt.punisher.common.config.ConfigStore;
 import coffee.cobalt.punisher.common.redis.pubsub.RedisSubService;
-import coffee.cobalt.punisher.common.redis.pubsub.impl.ReloadPacket;
+import coffee.cobalt.punisher.common.redis.pubsub.proto.Packets.Envelope;
+import coffee.cobalt.punisher.common.redis.pubsub.proto.Packets.Reload;
 import coffee.cobalt.punisher.velocity.command.CobaltPunisherBaseCommand;
 import com.google.inject.Inject;
 import com.velocitypowered.api.command.CommandSource;
@@ -53,7 +54,7 @@ public final class ReloadCommand extends CobaltPunisherBaseCommand {
         }
 
         try {
-            redis.publish(new ReloadPacket());
+            redis.publish(Envelope.newBuilder().setReload(Reload.getDefaultInstance()));
         } catch (RuntimeException exception) {
             log.error("Reloaded this proxy but could not tell the other servers to reload", exception);
         }

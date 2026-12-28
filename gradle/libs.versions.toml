@@ -10,9 +10,11 @@ postgresql = "42.7.15"
 mariadb = "4.0.0"
 hikari = "7.1.0"
 jedis = "8.1.0"
+protobuf = "4.37.1"
 configlib = "4.8.1"
 guice = "7.0.0"
 shadow = "9.6.1"
+protobuf-plugin = "0.10.1"
 junit = "6.1.3"
 voicechat-api = "2.6.27"
 litebans-api = "0.6.1"
@@ -41,6 +43,8 @@ hikari = { group = "com.zaxxer", name = "HikariCP", version.ref = "hikari" }
 
 # Redis
 jedis = { group = "redis.clients", name = "jedis", version.ref = "jedis" }
+protobuf-java = { group = "com.google.protobuf", name = "protobuf-java", version.ref = "protobuf" }
+protobuf-protoc = { group = "com.google.protobuf", name = "protoc", version.ref = "protobuf" }
 
 # Config & DI
 configlib-yaml = { group = "de.exlll", name = "configlib-yaml", version.ref = "configlib" }
@@ -54,5 +58,6 @@ junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher
 [plugins]
 run-paper = { id = "xyz.jpenilla.run-paper", version.ref = "run-paper" }
 shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
+protobuf = { id = "com.google.protobuf", version.ref = "protobuf-plugin" }
 jooq-codegen = { id = "org.jooq.jooq-codegen-gradle", version.ref = "jooq" }
 lombok = { id = "io.freefair.lombok", version.ref = "lombok" }

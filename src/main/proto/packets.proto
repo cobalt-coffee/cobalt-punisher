@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package cobalt.punisher;
+
+option java_package = "coffee.cobalt.punisher.common.redis.pubsub.proto";
+option java_outer_classname = "Packets";
+
+message Envelope {
+  string source = 1;
+
+  oneof packet {
+    PunishmentNotification punishment_notification = 2;
+    Reload reload = 3;
+  }
+}
+
+message Reload {}
+
+message PunishmentNotification {
+  Punishment punishment = 1;
+  string target_name = 2;
+  optional string issuer_name = 3;
+  bool broadcast = 4;
+}
+
+// Times are epoch milliseconds.
+message Punishment {
+  int64 id = 1;
+  Uuid target = 2;
+  optional Uuid issuer = 3;
+  string type = 4;
+  string reason = 5;
+  string server = 6;
+  int64 issued_at = 7;
+  optional int64 expires_at = 8;
+  optional int64 revoked_at = 9;
+  optional Uuid revoked_by = 10;
+}
+
+message Uuid {
+  fixed64 most_significant_bits = 1;
+  fixed64 least_significant_bits = 2;
+}

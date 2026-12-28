@@ -21,7 +21,7 @@ import coffee.cobalt.punisher.common.config.ConfigStore;
 import coffee.cobalt.punisher.common.punishment.PunishmentAnnouncer;
 import coffee.cobalt.punisher.common.redis.pubsub.RedisSubService;
 import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
-import coffee.cobalt.punisher.common.redis.pubsub.impl.ReloadPacket;
+import coffee.cobalt.punisher.common.redis.pubsub.proto.Packets.Envelope.PacketCase;
 import com.google.inject.AbstractModule;
 import com.google.inject.Injector;
 import com.google.inject.Provides;
@@ -39,8 +39,8 @@ public final class RedisModule extends AbstractModule {
     public RedisSubService redisSubService(final RedisConnection connection, final PunishmentAnnouncer announcer, final ConfigStore configs) {
         final RedisSubService redisSubService = new RedisSubService(connection, "cobalt-punisher", announcer::resync);
 
-        redisSubService.register("punishment-notification", PunishmentNotificationPacket.class, announcer::receive);
-        redisSubService.register("reload", ReloadPacket.class, packet -> configs.reload());
+        redisSubService.register(PacketCase.PUNISHMENT_NOTIFICATION, envelope -> announcer.receive(PunishmentNotificationPacket.fromProto(envelope.getPunishmentNotification())));
+        redisSubService.register(PacketCase.RELOAD, envelope -> configs.reload());
 
         return redisSubService;
     }

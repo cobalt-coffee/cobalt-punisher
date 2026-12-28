@@ -18,17 +18,22 @@
 package coffee.cobalt.punisher.common.redis.pubsub.impl;
 
 import coffee.cobalt.punisher.api.punishment.Punishment;
+import coffee.cobalt.punisher.api.punishment.PunishmentType;
+import coffee.cobalt.punisher.common.redis.pubsub.proto.Packets;
 import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
+
+import java.time.Instant;
+import java.util.UUID;
 
 @Getter
 public class PunishmentNotificationPacket {
 
-    private Punishment punishment;
-    private String targetName;
+    private final Punishment punishment;
+    private final String targetName;
 
-    private @Nullable String issuerName;
-    private boolean broadcast;
+    private final @Nullable String issuerName;
+    private final boolean broadcast;
 
     public PunishmentNotificationPacket(final Punishment punishment, final String targetName, @Nullable final String issuerName, final boolean broadcast) {
         this.punishment = punishment;
@@ -37,7 +42,60 @@ public class PunishmentNotificationPacket {
         this.broadcast = broadcast;
     }
 
-    private PunishmentNotificationPacket() {
+    public Packets.PunishmentNotification toProto() {
+        final Packets.Punishment.Builder stored = Packets.Punishment.newBuilder()
+                .setId(punishment.id())
+                .setTarget(toProto(punishment.target()))
+                .setType(punishment.type().name())
+                .setReason(punishment.reason())
+                .setServer(punishment.server())
+                .setIssuedAt(punishment.issuedAt().toEpochMilli());
+        if (punishment.issuer() != null) stored.setIssuer(toProto(punishment.issuer()));
+        if (punishment.expiresAt() != null) stored.setExpiresAt(punishment.expiresAt().toEpochMilli());
+        if (punishment.revokedAt() != null) stored.setRevokedAt(punishment.revokedAt().toEpochMilli());
+        if (punishment.revokedBy() != null) stored.setRevokedBy(toProto(punishment.revokedBy()));
+
+        final Packets.PunishmentNotification.Builder notification = Packets.PunishmentNotification.newBuilder()
+                .setPunishment(stored)
+                .setTargetName(targetName)
+                .setBroadcast(broadcast);
+        if (issuerName != null) notification.setIssuerName(issuerName);
+
+        return notification.build();
+    }
+
+    public static PunishmentNotificationPacket fromProto(final Packets.PunishmentNotification notification) {
+        final Packets.Punishment stored = notification.getPunishment();
+        final Punishment punishment = new Punishment(
+                stored.getId(),
+                fromProto(stored.getTarget()),
+                stored.hasIssuer() ? fromProto(stored.getIssuer()) : null,
+                new PunishmentType(stored.getType()),
+                stored.getReason(),
+                stored.getServer(),
+                Instant.ofEpochMilli(stored.getIssuedAt()),
+                stored.hasExpiresAt() ? Instant.ofEpochMilli(stored.getExpiresAt()) : null,
+                stored.hasRevokedAt() ? Instant.ofEpochMilli(stored.getRevokedAt()) : null,
+                stored.hasRevokedBy() ? fromProto(stored.getRevokedBy()) : null
+        );
+
+        return new PunishmentNotificationPacket(
+                punishment,
+                notification.getTargetName(),
+                notification.hasIssuerName() ? notification.getIssuerName() : null,
+                notification.getBroadcast()
+        );
+    }
+
+    private static Packets.Uuid toProto(final UUID uuid) {
+        return Packets.Uuid.newBuilder()
+                .setMostSignificantBits(uuid.getMostSignificantBits())
+                .setLeastSignificantBits(uuid.getLeastSignificantBits())
+                .build();
+    }
+
+    private static UUID fromProto(final Packets.Uuid uuid) {
+        return new UUID(uuid.getMostSignificantBits(), uuid.getLeastSignificantBits());
     }
 
     public interface Handler {
