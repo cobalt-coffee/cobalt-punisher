@@ -27,8 +27,7 @@ import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.scheduler.ScheduledTask;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import redis.clients.jedis.RedisClient;
 import redis.clients.jedis.params.SetParams;
 
@@ -41,10 +40,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 @Singleton
+@Slf4j
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public final class NetworkPlayers {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(NetworkPlayers.class);
 
     private final ProxyServer proxy;
     private final RedisConnection redis;
@@ -90,7 +88,7 @@ public final class NetworkPlayers {
             }
             remote = List.copyOf(players);
         } catch (RuntimeException exception) {
-            LOGGER.warn("Could not sync the players of the other proxies, suggesting this proxy's players only", exception);
+            log.warn("Could not sync the players of the other proxies, suggesting this proxy's players only", exception);
             remote = List.of();
         }
     }
@@ -101,7 +99,7 @@ public final class NetworkPlayers {
                 .toList();
     }
 
-    public Optional<KnownPlayer> find(String name) {
+    public Optional<KnownPlayer> find(final String name) {
         return proxy.getPlayer(name)
                 .map(player -> new KnownPlayer(player.getUniqueId(), player.getUsername()))
                 .or(() -> remote.stream().filter(player -> player.name().equalsIgnoreCase(name)).findFirst());
@@ -116,7 +114,7 @@ public final class NetworkPlayers {
             redis.getClient().del("cobalt-punisher:online:" + id);
             redis.getClient().srem("cobalt-punisher:proxies", id);
         } catch (RuntimeException exception) {
-            LOGGER.error("Could not remove this proxy's players from Redis, the other proxies keep suggesting them until the key expires", exception);
+            log.error("Could not remove this proxy's players from Redis, the other proxies keep suggesting them until the key expires", exception);
         }
     }
 }

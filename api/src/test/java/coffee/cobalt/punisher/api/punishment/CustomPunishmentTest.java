@@ -50,12 +50,12 @@ class CustomPunishmentTest {
     private final List<Object> hooks = new ArrayList<>();
     private final CustomPunishment punishment = new CustomPunishment("VOICE_MUTE") {
         @Override
-        protected void onIssued(PunishmentIssuedEvent event) {
+        protected void onIssued(final PunishmentIssuedEvent event) {
             hooks.add(event);
         }
 
         @Override
-        protected void onRevoked(PunishmentRevokedEvent event) {
+        protected void onRevoked(final PunishmentRevokedEvent event) {
             hooks.add(event);
         }
     };
@@ -149,7 +149,7 @@ class CustomPunishmentTest {
         assertFalse(punishment.isPunished(TARGET));
     }
 
-    private static Punishment active(String type) {
+    private static Punishment active(final String type) {
         return new Punishment(1, TARGET, null, new PunishmentType(type), "reason", "server", Instant.now(), null, null, null);
     }
 }

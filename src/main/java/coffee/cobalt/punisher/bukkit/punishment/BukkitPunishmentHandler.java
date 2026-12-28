@@ -39,7 +39,7 @@ public final class BukkitPunishmentHandler implements PunishmentNotificationPack
     }
 
     @Override
-    public void handle(PunishmentNotificationPacket packet) {
+    public void handle(final PunishmentNotificationPacket packet) {
         mutes.update(packet);
     }
 }

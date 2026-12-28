@@ -38,7 +38,7 @@ public final class VoiceMutePunishment extends CustomPunishment implements Voice
     }
 
     @Override
-    protected void onIssued(PunishmentIssuedEvent event) {
+    protected void onIssued(final PunishmentIssuedEvent event) {
         Punishment punishment = event.getPunishment();
         Player player = Bukkit.getPlayer(punishment.target());
         if (player != null) {
@@ -47,7 +47,7 @@ public final class VoiceMutePunishment extends CustomPunishment implements Voice
     }
 
     @Override
-    protected void onRevoked(PunishmentRevokedEvent event) {
+    protected void onRevoked(final PunishmentRevokedEvent event) {
         Player player = Bukkit.getPlayer(event.getPunishment().target());
         if (player != null) {
             player.sendMessage(Component.text("Your voice mute was lifted", NamedTextColor.GREEN));
@@ -64,11 +64,11 @@ public final class VoiceMutePunishment extends CustomPunishment implements Voice
     }
 
     @Override
-    public void registerEvents(EventRegistration registration) {
+    public void registerEvents(final EventRegistration registration) {
         registration.registerEvent(MicrophonePacketEvent.class, this::onMicrophonePacket);
     }
 
-    private void onMicrophonePacket(MicrophonePacketEvent event) {
+    private void onMicrophonePacket(final MicrophonePacketEvent event) {
         VoicechatConnection sender = event.getSenderConnection();
         if (sender != null && isPunished(sender.getPlayer().getUuid())) {
             event.cancel();

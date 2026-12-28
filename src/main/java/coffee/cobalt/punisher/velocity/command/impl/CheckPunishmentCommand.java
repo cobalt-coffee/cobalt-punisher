@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
 public final class CheckPunishmentCommand extends PunishmentBaseCommand {
 
     @Inject
-    public CheckPunishmentCommand(VelocityCommandManager<CommandSource> manager, ProxyServer proxy, NetworkPlayers players, PunishmentService service, ConfigStore configs) {
+    public CheckPunishmentCommand(final VelocityCommandManager<CommandSource> manager, final ProxyServer proxy, final NetworkPlayers players, final PunishmentService service, final ConfigStore configs) {
         super(manager, proxy, players, service, configs);
     }
 
@@ -46,7 +46,7 @@ public final class CheckPunishmentCommand extends PunishmentBaseCommand {
                 .handler(this::check));
     }
 
-    private void check(CommandContext<CommandSource> context) {
+    private void check(final CommandContext<CommandSource> context) {
         withPlayer(context, target -> service.activePunishments(target.uuid()).thenCompose(active -> {
             if (active.isEmpty()) {
                 reply(context.sender(), messages().getCommands().getCheckNone(), Placeholder.unparsed("player", target.name()));

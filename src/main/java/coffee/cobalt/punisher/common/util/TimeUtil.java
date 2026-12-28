@@ -29,7 +29,7 @@ import java.util.regex.Pattern;
 @UtilityClass
 public class TimeUtil {
 
-    public String format(Duration duration) {
+    public String format(final Duration duration) {
         long seconds = Math.max(duration.toSeconds(), 0);
         List<String> parts = new ArrayList<>();
 
@@ -42,7 +42,7 @@ public class TimeUtil {
     }
 
     // Reads what format writes, and Cloud's DurationParser format: 1d12h, 30m, 6d 23h.
-    public Duration parse(String input) {
+    public Duration parse(final String input) {
         String compact = input.replace(" ", "").toLowerCase(Locale.ROOT);
         if (!compact.matches("(\\d+[dhms])+")) {
             throw new IllegalArgumentException("'" + input + "' is not a duration like 30d, 12h or 1d12h");

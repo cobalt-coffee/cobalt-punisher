@@ -50,7 +50,7 @@ public class VelocityModule extends AbstractModule {
 
     @Provides
     @Singleton
-    public VelocityCommandManager<CommandSource> commandManager(ProxyServer proxy) {
+    public VelocityCommandManager<CommandSource> commandManager(final ProxyServer proxy) {
         final VelocityCommandManager<CommandSource> manager = new VelocityCommandManager<>(
                 proxy.getPluginManager().ensurePluginContainer(plugin),
                 proxy,

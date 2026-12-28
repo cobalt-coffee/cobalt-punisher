@@ -28,7 +28,7 @@ public final class PunishmentRevokedListener {
     private final Logger logger;
 
     @Subscribe
-    public void onPunishmentRevoked(PunishmentRevokedEvent event) {
+    public void onPunishmentRevoked(final PunishmentRevokedEvent event) {
         logger.info("{} lifted the {} of {}", event.getRevokerName() != null ? event.getRevokerName() : "console",
                 event.getPunishment().type(), event.getTargetName());
     }

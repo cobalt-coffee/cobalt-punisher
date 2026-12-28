@@ -33,14 +33,14 @@ public class TransactionalOrchestrator {
     private final DSLContext dsl;
 
     @Inject
-    public TransactionalOrchestrator(DSLContext dsl) {
+    public TransactionalOrchestrator(final DSLContext dsl) {
         this.dsl = dsl;
     }
 
     // Work that checks for a row and then inserts one only stays correct under SERIALIZABLE: anything weaker lets two
     // transactions both see nothing and both insert. The database aborts one of them instead (a serialization failure
     // on Postgres, a deadlock on MySQL), so the work has to be free of side effects and is simply run again.
-    public <T> T orchestrateTransactionally(Function<DSLContext, T> work) {
+    public <T> T orchestrateTransactionally(final Function<DSLContext, T> work) {
         for (int attempt = 1; ; attempt++) {
             try {
                 return dsl.connectionResult(connection -> {

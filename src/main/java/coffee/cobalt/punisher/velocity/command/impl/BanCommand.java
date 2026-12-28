@@ -31,7 +31,7 @@ import org.incendo.cloud.velocity.VelocityCommandManager;
 public final class BanCommand extends PunishmentBaseCommand {
 
     @Inject
-    public BanCommand(VelocityCommandManager<CommandSource> manager, ProxyServer proxy, NetworkPlayers players, PunishmentService service, ConfigStore configs) {
+    public BanCommand(final VelocityCommandManager<CommandSource> manager, final ProxyServer proxy, final NetworkPlayers players, final PunishmentService service, final ConfigStore configs) {
         super(manager, proxy, players, service, configs);
     }
 

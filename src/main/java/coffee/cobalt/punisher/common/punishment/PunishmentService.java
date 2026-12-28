@@ -34,9 +34,8 @@ import coffee.cobalt.punisher.common.storage.TransactionalOrchestrator;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -53,9 +52,8 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 
 @Singleton
+@Slf4j
 public class PunishmentService implements CobaltPunisherApi {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(PunishmentService.class);
 
     private final PunishmentRepository punishments;
     private final PunisherConfig config;
@@ -66,7 +64,7 @@ public class PunishmentService implements CobaltPunisherApi {
     private final EventBus events;
 
     @Inject
-    public PunishmentService(PunishmentRepository punishments, PunisherConfig config, ConfigStore configs, @DatabaseExecutor ExecutorService executor, TransactionalOrchestrator orchestrator, PunishmentAnnouncer announcer, EventBus events) {
+    public PunishmentService(final PunishmentRepository punishments, final PunisherConfig config, final ConfigStore configs, @DatabaseExecutor final ExecutorService executor, final TransactionalOrchestrator orchestrator, final PunishmentAnnouncer announcer, final EventBus events) {
         this.punishments = punishments;
         this.config = config;
         this.configs = configs;
@@ -77,7 +75,7 @@ public class PunishmentService implements CobaltPunisherApi {
     }
 
     @Override
-    public CompletableFuture<PunishResult> punish(UUID target, @Nullable UUID issuer, PunishmentType type, String reason) {
+    public CompletableFuture<PunishResult> punish(final UUID target, @Nullable final UUID issuer, final PunishmentType type, final String reason) {
         TemplatesConfig templates = configs.get(TemplatesConfig.class);
         String name = templates.find(type, reason).orElseThrow(() -> new IllegalArgumentException("templates.yml has no " + type + " reason called " + reason));
         TemplatesConfig.Template template = templates.getTemplates().get(name);
@@ -130,7 +128,7 @@ public class PunishmentService implements CobaltPunisherApi {
     }
 
     @Override
-    public CompletableFuture<Optional<Punishment>> revoke(UUID target, PunishmentType type, @Nullable UUID revoker) {
+    public CompletableFuture<Optional<Punishment>> revoke(final UUID target, final PunishmentType type, @Nullable final UUID revoker) {
         return async(() -> {
             PrePunishmentRevokeEvent event = new PrePunishmentRevokeEvent(target, revoker, type);
             events.post(event);
@@ -165,57 +163,57 @@ public class PunishmentService implements CobaltPunisherApi {
     }
 
     @Override
-    public CompletableFuture<Optional<Punishment>> activePunishment(UUID target, PunishmentType type) {
+    public CompletableFuture<Optional<Punishment>> activePunishment(final UUID target, final PunishmentType type) {
         return async(() -> punishments.findActive(target, type, Instant.now()));
     }
 
     @Override
-    public CompletableFuture<List<Punishment>> activePunishments(UUID target) {
+    public CompletableFuture<List<Punishment>> activePunishments(final UUID target) {
         return async(() -> punishments.findAllActive(target, Instant.now()));
     }
 
     @Override
-    public CompletableFuture<List<Punishment>> history(UUID target) {
+    public CompletableFuture<List<Punishment>> history(final UUID target) {
         return async(() -> punishments.findHistory(target));
     }
 
-    public CompletableFuture<Map<String, Integer>> countByReason(PunishmentType type) {
+    public CompletableFuture<Map<String, Integer>> countByReason(final PunishmentType type) {
         return async(() -> punishments.countByReason(type));
     }
 
-    public CompletableFuture<Integer> countActive(PunishmentType type) {
+    public CompletableFuture<Integer> countActive(final PunishmentType type) {
         return async(() -> punishments.countActive(type, Instant.now()));
     }
 
-    public CompletableFuture<PunishmentNotificationPacket> describe(Punishment punishment) {
+    public CompletableFuture<PunishmentNotificationPacket> describe(final Punishment punishment) {
         return async(() -> describeNow(punishment));
     }
 
-    public CompletableFuture<Optional<PunishmentNotificationPacket>> describeActive(UUID target, PunishmentType type) {
+    public CompletableFuture<Optional<PunishmentNotificationPacket>> describeActive(final UUID target, final PunishmentType type) {
         return async(() -> punishments.findActive(target, type, Instant.now()).map(this::describeNow));
     }
 
     @CanIgnoreReturnValue
-    public CompletableFuture<Void> recordPlayer(UUID uuid, String name) {
+    public CompletableFuture<Void> recordPlayer(final UUID uuid, final String name) {
         return CompletableFuture.runAsync(() -> punishments.upsertPlayer(uuid, name, Instant.now()), executor)
                 .exceptionally(failure -> {
-                    LOGGER.error("Could not remember that {} is now called {}", uuid, name, failure);
+                    log.error("Could not remember that {} is now called {}", uuid, name, failure);
                     return null;
                 });
     }
 
     @Override
-    public CompletableFuture<Optional<KnownPlayer>> findPlayer(String name) {
+    public CompletableFuture<Optional<KnownPlayer>> findPlayer(final String name) {
         return async(() -> punishments.findPlayer(name));
     }
 
     @Override
-    public CompletableFuture<Map<UUID, String>> playerNames(Collection<UUID> uuids) {
+    public CompletableFuture<Map<UUID, String>> playerNames(final Collection<UUID> uuids) {
         return async(() -> punishments.playerNames(uuids));
     }
 
     @Override
-    public List<String> reasons(PunishmentType type) {
+    public List<String> reasons(final PunishmentType type) {
         return configs.get(TemplatesConfig.class).reasons(type);
     }
 
@@ -224,13 +222,13 @@ public class PunishmentService implements CobaltPunisherApi {
         return events;
     }
 
-    private PunishmentNotificationPacket describeNow(Punishment punishment) {
+    private PunishmentNotificationPacket describeNow(final Punishment punishment) {
         UUID actor = punishment.isRevoked() ? punishment.revokedBy() : punishment.issuer();
         Map<UUID, String> names = Map.of();
         try {
             names = punishments.playerNames(actor == null ? List.of(punishment.target()) : List.of(punishment.target(), actor));
         } catch (RuntimeException exception) {
-            LOGGER.error("Could not look up the names for {} {}, showing UUIDs instead", punishment.type(), punishment.id(), exception);
+            log.error("Could not look up the names for {} {}, showing UUIDs instead", punishment.type(), punishment.id(), exception);
         }
 
         return new PunishmentNotificationPacket(
@@ -245,7 +243,7 @@ public class PunishmentService implements CobaltPunisherApi {
         return (Instant.now().toEpochMilli() << 20) | ThreadLocalRandom.current().nextLong(1L << 20);
     }
 
-    private <T> CompletableFuture<T> async(Supplier<T> query) {
+    private <T> CompletableFuture<T> async(final Supplier<T> query) {
         return CompletableFuture.supplyAsync(query, executor);
     }
 }

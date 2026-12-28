@@ -36,7 +36,7 @@ public final class PunishmentsCommand implements SimpleCommand {
     private final Logger logger;
 
     @Override
-    public void execute(Invocation invocation) {
+    public void execute(final Invocation invocation) {
         CommandSource source = invocation.source();
         String[] args = invocation.arguments();
         if (args.length != 1) {
@@ -62,11 +62,11 @@ public final class PunishmentsCommand implements SimpleCommand {
     }
 
     @Override
-    public boolean hasPermission(Invocation invocation) {
+    public boolean hasPermission(final Invocation invocation) {
         return invocation.source().hasPermission("cobaltpunisher.history");
     }
 
-    private static Component describe(String name, List<Punishment> punishments) {
+    private static Component describe(final String name, final List<Punishment> punishments) {
         if (punishments.isEmpty()) {
             return Component.text(name + " has no active punishments", NamedTextColor.GREEN);
         }

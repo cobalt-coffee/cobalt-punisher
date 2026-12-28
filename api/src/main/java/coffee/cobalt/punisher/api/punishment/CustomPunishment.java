@@ -22,9 +22,8 @@ import coffee.cobalt.punisher.api.event.PunishmentIssuedEvent;
 import coffee.cobalt.punisher.api.event.PunishmentResyncEvent;
 import coffee.cobalt.punisher.api.event.PunishmentRevokedEvent;
 import coffee.cobalt.punisher.api.event.Subscribe;
+import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Map;
@@ -43,9 +42,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@code templates.yml} is per server, so each server that calls {@link #punish} needs entries with
  * {@code types: [THE_NAME]}.
  */
+@Slf4j
 public abstract class CustomPunishment {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(CustomPunishment.class);
 
     private final PunishmentType type;
     private final Map<UUID, CompletableFuture<Optional<Punishment>>> punishments = new ConcurrentHashMap<>();
@@ -54,7 +52,7 @@ public abstract class CustomPunishment {
      * @param name 1 to 16 characters of {@code A-Z}, {@code 0-9} and {@code _}
      * @throws IllegalArgumentException if the name is not valid
      */
-    protected CustomPunishment(String name) {
+    protected CustomPunishment(final String name) {
         this(new PunishmentType(name));
     }
 
@@ -70,14 +68,14 @@ public abstract class CustomPunishment {
      * Runs once on every server for each punishment of this type issued on the network, on
      * CobaltPunisher's database or Redis thread. {@link #isPunished(UUID)} already sees it.
      */
-    protected void onIssued(PunishmentIssuedEvent event) {
+    protected void onIssued(final PunishmentIssuedEvent event) {
     }
 
     /**
      * Runs once on every server for each punishment of this type lifted by hand, on CobaltPunisher's
      * database or Redis thread. A punishment that runs out on its own doesn't call this.
      */
-    protected void onRevoked(PunishmentRevokedEvent event) {
+    protected void onRevoked(final PunishmentRevokedEvent event) {
     }
 
     public final PunishmentType type() {
@@ -89,11 +87,11 @@ public abstract class CustomPunishment {
      * player starts a database lookup and answers false until it finishes. Ask
      * {@link CobaltPunisherApi#activePunishment} when you need the exact state.
      */
-    public final boolean isPunished(UUID target) {
+    public final boolean isPunished(final UUID target) {
         CompletableFuture<Optional<Punishment>> punishment = punishments.computeIfAbsent(target, player -> CobaltPunisherApi.get().activePunishment(player, type));
         if (punishment.isCompletedExceptionally()) {
             punishments.remove(target, punishment);
-            LOGGER.error("Could not load the {} of {}", type, target, punishment.exceptionNow());
+            log.error("Could not load the {} of {}", type, target, punishment.exceptionNow());
             return false;
         }
 
@@ -103,14 +101,14 @@ public abstract class CustomPunishment {
     /**
      * @see CobaltPunisherApi#punish
      */
-    public final CompletableFuture<PunishResult> punish(UUID target, @Nullable UUID issuer, String reason) {
+    public final CompletableFuture<PunishResult> punish(final UUID target, @Nullable final UUID issuer, final String reason) {
         return CobaltPunisherApi.get().punish(target, issuer, type, reason);
     }
 
     /**
      * @see CobaltPunisherApi#revoke
      */
-    public final CompletableFuture<Optional<Punishment>> revoke(UUID target, @Nullable UUID revoker) {
+    public final CompletableFuture<Optional<Punishment>> revoke(final UUID target, @Nullable final UUID revoker) {
         return CobaltPunisherApi.get().revoke(target, type, revoker);
     }
 
@@ -122,7 +120,7 @@ public abstract class CustomPunishment {
     }
 
     @Subscribe
-    private void issued(PunishmentIssuedEvent event) {
+    private void issued(final PunishmentIssuedEvent event) {
         if (!type.equals(event.getPunishment().type())) return;
 
         store(event.getPunishment().target(), Optional.of(event.getPunishment()));
@@ -130,7 +128,7 @@ public abstract class CustomPunishment {
     }
 
     @Subscribe
-    private void revoked(PunishmentRevokedEvent event) {
+    private void revoked(final PunishmentRevokedEvent event) {
         if (!type.equals(event.getPunishment().type())) return;
 
         store(event.getPunishment().target(), Optional.empty());
@@ -138,11 +136,11 @@ public abstract class CustomPunishment {
     }
 
     @Subscribe
-    private void resync(PunishmentResyncEvent event) {
+    private void resync(final PunishmentResyncEvent event) {
         punishments.clear();
     }
 
-    private void store(UUID target, Optional<Punishment> punishment) {
+    private void store(final UUID target, final Optional<Punishment> punishment) {
         punishments.computeIfPresent(target, (player, current) -> CompletableFuture.completedFuture(punishment));
     }
 }

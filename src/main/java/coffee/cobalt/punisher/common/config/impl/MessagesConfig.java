@@ -165,15 +165,15 @@ public class MessagesConfig {
         private String imported = "<green>Imported <white><punishments></white> punishments and <white><players></white> players, skipped <white><skipped></white> punishments. <gray>The console lists what was skipped. Now remove LiteBans everywhere and restart the network.";
     }
 
-    public Component render(String template, TagResolver... placeholders) {
+    public Component render(final String template, final TagResolver... placeholders) {
         return MiniMessage.miniMessage().deserialize(template, placeholders);
     }
 
-    public TagResolver placeholders(PunishmentNotificationPacket packet) {
+    public TagResolver placeholders(final PunishmentNotificationPacket packet) {
         return placeholders(packet.getPunishment(), packet.getTargetName(), packet.getIssuerName());
     }
 
-    public TagResolver placeholders(Punishment punishment, String targetName, @Nullable String issuerName) {
+    public TagResolver placeholders(final Punishment punishment, final String targetName, @Nullable final String issuerName) {
         DateTimeFormatter dates = DateTimeFormatter.ofPattern(dateFormat).withZone(ZoneId.systemDefault());
         Instant expiresAt = punishment.expiresAt();
 
@@ -191,7 +191,7 @@ public class MessagesConfig {
         );
     }
 
-    public String playerMessage(Punishment punishment) {
+    public String playerMessage(final Punishment punishment) {
         return switch (punishment.type().name()) {
             case "BAN" -> punishment.isPermanent() ? screens.ban : screens.tempban;
             case "MUTE" -> punishment.isPermanent() ? screens.mute : screens.tempmute;
@@ -200,7 +200,7 @@ public class MessagesConfig {
         };
     }
 
-    public String notification(Punishment punishment) {
+    public String notification(final Punishment punishment) {
         if (punishment.isRevoked()) {
             return switch (punishment.type().name()) {
                 case "BAN" -> notifications.unban;
@@ -233,7 +233,7 @@ public class MessagesConfig {
         validateMessages("commands", commands);
     }
 
-    private static void validateMessages(String section, Object messages) {
+    private static void validateMessages(final String section, final Object messages) {
         for (Field field : messages.getClass().getDeclaredFields()) {
             try {
                 MiniMessage.miniMessage().deserialize((String) field.get(messages));

@@ -30,7 +30,7 @@ public final class PlayerQuitListener implements Listener {
     private final MuteCache mutes;
 
     @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
+    public void onQuit(final PlayerQuitEvent event) {
         mutes.leave(event.getPlayer().getUniqueId(), event.getPlayer().getLastLogin());
     }
 }

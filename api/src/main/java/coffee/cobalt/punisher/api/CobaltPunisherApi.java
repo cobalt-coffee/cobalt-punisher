@@ -60,7 +60,7 @@ public interface CobaltPunisherApi {
     }
 
     @ApiStatus.Internal
-    static void register(CobaltPunisherApi api) {
+    static void register(final CobaltPunisherApi api) {
         Holder.instance = api;
     }
 

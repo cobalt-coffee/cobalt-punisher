@@ -130,11 +130,11 @@ class EventBusTest {
         assertEquals(List.of(voiceMute), received);
     }
 
-    private static PunishmentIssuedEvent issued(String type) {
+    private static PunishmentIssuedEvent issued(final String type) {
         return new PunishmentIssuedEvent(new Punishment(1, UUID.randomUUID(), null, new PunishmentType(type), "reason", "server", Instant.now(), null, null, null), "Steve", null);
     }
 
-    private static Object listener(ClassLoader plugin, Class<?> fixture, List<Object> received) throws ReflectiveOperationException {
+    private static Object listener(final ClassLoader plugin, final Class<?> fixture, final List<Object> received) throws ReflectiveOperationException {
         return plugin.loadClass(fixture.getName()).getConstructor(List.class).newInstance(received);
     }
 
@@ -148,7 +148,7 @@ class EventBusTest {
         }
 
         @Override
-        protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+        protected Class<?> loadClass(final String name, final boolean resolve) throws ClassNotFoundException {
             if (!name.startsWith(TestPlugin.class.getName())) {
                 return super.loadClass(name, resolve);
             }

@@ -26,9 +26,8 @@ import coffee.cobalt.punisher.common.punishment.PunishmentRepository;
 import com.google.inject.Inject;
 import litebans.api.Database;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -48,10 +47,10 @@ import java.util.UUID;
  * Nothing is announced: every login reads the database anyway, and LiteBans keeps enforcing until
  * the restart that removes it.
  */
+@Slf4j
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public final class LiteBansImporter {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(LiteBansImporter.class);
     private static final int CHUNK = 1000;
 
     private final PunishmentRepository punishments;
@@ -85,9 +84,9 @@ public final class LiteBansImporter {
         }
 
         if (ipBans > 0) {
-            LOGGER.warn("{} active LiteBans punishments also covered the player's IP address, here they only cover the account", ipBans);
+            log.warn("{} active LiteBans punishments also covered the player's IP address, here they only cover the account", ipBans);
         }
-        LOGGER.info("Imported {} punishments and {} players from LiteBans, skipped {} punishments", imported, players, skipped);
+        log.info("Imported {} punishments and {} players from LiteBans, skipped {} punishments", imported, players, skipped);
         return new Result(imported, players, skipped);
     }
 
@@ -110,11 +109,11 @@ public final class LiteBansImporter {
         return imported;
     }
 
-    private @Nullable Punishment read(Table table, ResultSet row) throws SQLException {
+    private @Nullable Punishment read(final Table table, final ResultSet row) throws SQLException {
         long id = row.getLong("id");
         UUID target = uuid(row.getString("uuid"));
         if (target == null) {
-            LOGGER.warn("Skipped #{} of LiteBans' {}: it names no account, only an IP address or an offline name", id, table);
+            log.warn("Skipped #{} of LiteBans' {}: it names no account, only an IP address or an offline name", id, table);
             return null;
         }
 
@@ -140,13 +139,13 @@ public final class LiteBansImporter {
 
         String scope = row.getString("server_scope");
         if (punishment.isActive() && scope != null && !scope.equals("*")) {
-            LOGGER.warn("Skipped #{} of LiteBans' {}: it only applies to {}, here it would apply to the whole network", id, table, scope);
+            log.warn("Skipped #{} of LiteBans' {}: it only applies to {}, here it would apply to the whole network", id, table, scope);
             return null;
         }
         return punishment;
     }
 
-    private static boolean isLifted(ResultSet row, long until) throws SQLException {
+    private static boolean isLifted(final ResultSet row, final long until) throws SQLException {
         if (row.getBoolean("active")) return false;
 
         String remover = row.getString("removed_by_name");
@@ -154,7 +153,7 @@ public final class LiteBansImporter {
         return !ranOut || remover != null && !remover.isEmpty() && !remover.equals("#expired");
     }
 
-    private String reason(PunishmentType type, @Nullable String reason) {
+    private String reason(final PunishmentType type, @Nullable final String reason) {
         if (reason == null) return "No reason";
 
         return configs.get(TemplatesConfig.class).find(type, reason).orElseGet(() -> {
@@ -163,7 +162,7 @@ public final class LiteBansImporter {
         });
     }
 
-    private static @Nullable UUID uuid(@Nullable String value) {
+    private static @Nullable UUID uuid(@Nullable final String value) {
         try {
             return value == null ? null : UUID.fromString(value);
         } catch (IllegalArgumentException exception) {

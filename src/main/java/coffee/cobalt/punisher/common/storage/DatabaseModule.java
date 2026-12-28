@@ -39,7 +39,7 @@ public class DatabaseModule extends AbstractModule {
 
     @Provides
     @Singleton
-    public DataSource dataSource(DatabaseConfig config) {
+    public DataSource dataSource(final DatabaseConfig config) {
         SqlDialect dialect = config.getDialect();
 
         HikariConfig hikari = new HikariConfig();
@@ -71,7 +71,7 @@ public class DatabaseModule extends AbstractModule {
 
     @Provides
     @Singleton
-    public DSLContext dslContext(DataSource dataSource, DatabaseConfig config) {
+    public DSLContext dslContext(final DataSource dataSource, final DatabaseConfig config) {
         System.setProperty("org.jooq.no-logo", "true");
         System.setProperty("org.jooq.no-tips", "true");
         return DSL.using(dataSource, config.getDialect().getJooq(), new Settings().withRenderSchema(false));
@@ -80,13 +80,13 @@ public class DatabaseModule extends AbstractModule {
     @Provides
     @Singleton
     @DatabaseExecutor
-    public ExecutorService databaseExecutor(DatabaseConfig config) {
+    public ExecutorService databaseExecutor(final DatabaseConfig config) {
         return Executors.newFixedThreadPool(
                 config.getPoolSize(),
                 Thread.ofPlatform().name("cobalt-punisher-db-", 0).daemon(true).factory());
     }
 
-    public static void close(Injector injector) {
+    public static void close(final Injector injector) {
         injector.getInstance(Key.get(ExecutorService.class, DatabaseExecutor.class)).close();
 
         if (injector.getInstance(DataSource.class) instanceof HikariDataSource hikari) {

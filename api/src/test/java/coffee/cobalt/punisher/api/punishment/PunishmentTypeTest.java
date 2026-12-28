@@ -58,7 +58,7 @@ class PunishmentTypeTest {
         assertFalse(punishment(new PunishmentType("KICK"), null).isActive());
     }
 
-    private static Punishment punishment(PunishmentType type, Instant revokedAt) {
+    private static Punishment punishment(final PunishmentType type, final Instant revokedAt) {
         return new Punishment(1L, UUID.randomUUID(), null, type, "Voice abuse", "proxy", Instant.now(), null, revokedAt, null);
     }
 }

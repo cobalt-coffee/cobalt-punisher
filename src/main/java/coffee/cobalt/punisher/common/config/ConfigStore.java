@@ -32,12 +32,12 @@ public final class ConfigStore {
     private final Path dataDirectory;
     private volatile Map<Class<?>, Object> configs;
 
-    ConfigStore(Path dataDirectory) {
+    ConfigStore(final Path dataDirectory) {
         this.dataDirectory = dataDirectory;
         reload();
     }
 
-    public <T> T get(Class<T> type) {
+    public <T> T get(final Class<T> type) {
         Object config = configs.get(type);
         if (config == null) {
             throw new IllegalArgumentException(type.getName() + " is not a registered configuration");
@@ -57,7 +57,7 @@ public final class ConfigStore {
                 MessagesConfig.class, load("messages.yml", MessagesConfig.class));
     }
 
-    private <T> T load(String fileName, Class<T> type) {
+    private <T> T load(final String fileName, final Class<T> type) {
         return YamlConfigurations.update(dataDirectory.resolve(fileName), type);
     }
 }

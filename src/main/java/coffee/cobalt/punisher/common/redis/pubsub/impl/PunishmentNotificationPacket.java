@@ -30,7 +30,7 @@ public class PunishmentNotificationPacket {
     private @Nullable String issuerName;
     private boolean broadcast;
 
-    public PunishmentNotificationPacket(Punishment punishment, String targetName, @Nullable String issuerName, boolean broadcast) {
+    public PunishmentNotificationPacket(final Punishment punishment, final String targetName, @Nullable final String issuerName, final boolean broadcast) {
         this.punishment = punishment;
         this.targetName = targetName;
         this.issuerName = issuerName;

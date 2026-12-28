@@ -29,24 +29,22 @@ import com.velocitypowered.api.event.ResultedEvent.ComponentResult;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.LoginEvent;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public final class LoginListener {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(LoginListener.class);
 
     private final PunishmentService service;
     private final ConfigStore configs;
     private final EventBus events;
 
     @Subscribe
-    public EventTask onLogin(LoginEvent event) {
+    public EventTask onLogin(final LoginEvent event) {
         MessagesConfig messages = configs.get(MessagesConfig.class);
         return EventTask.resumeWhenComplete(service.describeActive(event.getPlayer().getUniqueId(), PunishmentType.BAN).handle((ban, failure) -> {
             if (failure != null) {
-                LOGGER.error("Could not check whether {} is banned, refusing the login", event.getPlayer().getUsername(), failure);
+                log.error("Could not check whether {} is banned, refusing the login", event.getPlayer().getUsername(), failure);
                 event.setResult(ComponentResult.denied(messages.render(messages.getScreens().getLookupFailed())));
                 return null;
             }

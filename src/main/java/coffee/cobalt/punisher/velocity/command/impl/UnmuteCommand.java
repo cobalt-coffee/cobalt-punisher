@@ -30,7 +30,7 @@ import org.incendo.cloud.velocity.VelocityCommandManager;
 public final class UnmuteCommand extends PunishmentBaseCommand {
 
     @Inject
-    public UnmuteCommand(VelocityCommandManager<CommandSource> manager, ProxyServer proxy, NetworkPlayers players, PunishmentService service, ConfigStore configs) {
+    public UnmuteCommand(final VelocityCommandManager<CommandSource> manager, final ProxyServer proxy, final NetworkPlayers players, final PunishmentService service, final ConfigStore configs) {
         super(manager, proxy, players, service, configs);
     }
 

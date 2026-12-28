@@ -36,7 +36,7 @@ public final class RedisModule extends AbstractModule {
 
     @Provides
     @Singleton
-    public RedisSubService redisSubService(RedisConnection connection, PunishmentAnnouncer announcer, ConfigStore configs) {
+    public RedisSubService redisSubService(final RedisConnection connection, final PunishmentAnnouncer announcer, final ConfigStore configs) {
         final RedisSubService redisSubService = new RedisSubService(connection, "cobalt-punisher", announcer::resync);
 
         redisSubService.register("punishment-notification", PunishmentNotificationPacket.class, announcer::receive);
@@ -45,7 +45,7 @@ public final class RedisModule extends AbstractModule {
         return redisSubService;
     }
 
-    public static void close(Injector injector) {
+    public static void close(final Injector injector) {
         injector.getInstance(RedisSubService.class).close();
         injector.getInstance(RedisConnection.class).close();
     }

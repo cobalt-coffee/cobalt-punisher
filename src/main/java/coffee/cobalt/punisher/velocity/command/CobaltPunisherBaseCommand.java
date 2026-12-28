@@ -34,7 +34,7 @@ public abstract class CobaltPunisherBaseCommand {
 
     public abstract void register();
 
-    protected Command.Builder<CommandSource> builder(String name) {
+    protected Command.Builder<CommandSource> builder(final String name) {
         return manager.commandBuilder("cobaltpunisher")
                 .literal(name)
                 .permission("cobaltpunisher." + name);
@@ -44,7 +44,7 @@ public abstract class CobaltPunisherBaseCommand {
         return configs.get(MessagesConfig.class);
     }
 
-    protected void reply(CommandSource sender, String template, TagResolver... placeholders) {
+    protected void reply(final CommandSource sender, final String template, final TagResolver... placeholders) {
         sender.sendMessage(messages().render(template, placeholders));
     }
 }

@@ -37,7 +37,7 @@ public final class PunishmentModule extends AbstractModule {
     // Redis needs the announcer for the packets it receives, so the announcer only looks Redis up when it publishes.
     @Provides
     @Singleton
-    public PunishmentAnnouncer punishmentAnnouncer(PunishmentNotificationPacket.Handler handler, EventBus events, Provider<RedisSubService> redis) {
+    public PunishmentAnnouncer punishmentAnnouncer(final PunishmentNotificationPacket.Handler handler, final EventBus events, final Provider<RedisSubService> redis) {
         return new PunishmentAnnouncer(handler, events, packet -> redis.get().publish(packet));
     }
 }

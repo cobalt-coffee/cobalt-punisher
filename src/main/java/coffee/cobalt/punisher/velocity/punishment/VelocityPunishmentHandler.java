@@ -55,7 +55,7 @@ public final class VelocityPunishmentHandler implements PunishmentNotificationPa
     }
 
     @Override
-    public void handle(PunishmentNotificationPacket packet) {
+    public void handle(final PunishmentNotificationPacket packet) {
         MessagesConfig messages = configs.get(MessagesConfig.class);
         Punishment punishment = packet.getPunishment();
         TagResolver placeholders = messages.placeholders(packet);

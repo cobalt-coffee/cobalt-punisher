@@ -25,9 +25,8 @@ import com.google.inject.Inject;
 import com.google.inject.Provider;
 import com.google.inject.Singleton;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.Map;
 import java.util.Optional;
@@ -36,43 +35,42 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Singleton
+@Slf4j
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public final class MuteCache {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(MuteCache.class);
 
     private final Provider<PunishmentService> service;
     private final Map<UUID, Entry> mutes = new ConcurrentHashMap<>();
 
-    public CompletableFuture<Void> arrive(UUID player) {
+    public CompletableFuture<Void> arrive(final UUID player) {
         return lookUp(player, mutes.compute(player, (id, known) -> new Entry(known == null ? null : known.mute(), System.currentTimeMillis())));
     }
 
-    public void refresh(UUID player) {
+    public void refresh(final UUID player) {
         lookUp(player, mutes.computeIfAbsent(player, id -> new Entry(null, 0L)));
     }
 
-    public void leave(UUID player, long joined) {
+    public void leave(final UUID player, final long joined) {
         mutes.computeIfPresent(player, (id, entry) -> entry.arrived() > joined ? entry : null);
     }
 
-    public Optional<PunishmentNotificationPacket> get(UUID player) {
+    public Optional<PunishmentNotificationPacket> get(final UUID player) {
         return Optional.ofNullable(mutes.get(player)).map(Entry::mute).filter(packet -> packet.getPunishment().isActive());
     }
 
-    public void update(PunishmentNotificationPacket packet) {
+    public void update(final PunishmentNotificationPacket packet) {
         Punishment punishment = packet.getPunishment();
         if (!PunishmentType.MUTE.equals(punishment.type())) return;
 
         mutes.computeIfPresent(punishment.target(), (id, entry) -> new Entry(punishment.isRevoked() ? null : packet, entry.arrived()));
     }
 
-    private CompletableFuture<Void> lookUp(UUID player, Entry before) {
+    private CompletableFuture<Void> lookUp(final UUID player, final Entry before) {
         return service.get().describeActive(player, PunishmentType.MUTE)
                 // A different entry means an update overtook the lookup, and the update is newer : )
                 .thenAccept(mute -> mutes.computeIfPresent(player, (id, entry) -> entry == before ? new Entry(mute.orElse(null), entry.arrived()) : entry))
                 .exceptionally(failure -> {
-                    LOGGER.error("Could not load the mute of {}, they can chat unless a mute was already known", player, failure);
+                    log.error("Could not load the mute of {}, they can chat unless a mute was already known", player, failure);
                     return null;
                 });
     }

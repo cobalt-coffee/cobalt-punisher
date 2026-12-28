@@ -28,8 +28,7 @@ import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonSerializer;
 import lombok.Getter;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import redis.clients.jedis.JedisPubSub;
 
 import java.time.Duration;
@@ -43,10 +42,9 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
+@Slf4j
 @Getter
 public final class RedisSubService implements AutoCloseable {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(RedisSubService.class);
 
     private final RedisConnection connection;
     private final Runnable resync;
@@ -66,12 +64,12 @@ public final class RedisSubService implements AutoCloseable {
     private final JedisPubSub listener = new JedisPubSub() {
 
         @Override
-        public void onMessage(String channel, String message) {
+        public void onMessage(final String channel, final String message) {
             receive(message);
         }
 
         @Override
-        public void onSubscribe(String channel, int subscribedChannels) {
+        public void onSubscribe(final String channel, final int subscribedChannels) {
             connected = true;
             if (started) {
                 resync.run();
@@ -87,11 +85,11 @@ public final class RedisSubService implements AutoCloseable {
     // Any subscription after startup, a late first one included, may have missed packets.
     private volatile boolean started;
 
-    public RedisSubService(RedisConnection connection, String channel, Runnable resync) {
+    public RedisSubService(final RedisConnection connection, final String channel, final Runnable resync) {
         this(connection, channel, UUID.randomUUID().toString(), resync);
     }
 
-    public RedisSubService(RedisConnection connection, String channel, String source, Runnable resync) {
+    public RedisSubService(final RedisConnection connection, final String channel, final String source, final Runnable resync) {
         if (channel.isBlank()) {
             throw new IllegalArgumentException("channel must not be blank");
         }
@@ -122,7 +120,7 @@ public final class RedisSubService implements AutoCloseable {
 
         try {
             if (!subscribed.await(5L, TimeUnit.SECONDS)) {
-                LOGGER.warn("Channel '{}' is not subscribed yet, packets sent right now are lost", channel);
+                log.warn("Channel '{}' is not subscribed yet, packets sent right now are lost", channel);
             }
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
@@ -131,7 +129,7 @@ public final class RedisSubService implements AutoCloseable {
     }
 
     @CanIgnoreReturnValue
-    public <T> RedisSubService register(String name, Class<T> type, Consumer<? super T> handler) {
+    public <T> RedisSubService register(final String name, final Class<T> type, final Consumer<? super T> handler) {
         if (name.isBlank()) {
             throw new IllegalArgumentException("name must not be blank");
         }
@@ -145,7 +143,7 @@ public final class RedisSubService implements AutoCloseable {
     }
 
     @CanIgnoreReturnValue
-    public long publish(Object packet) {
+    public long publish(final Object packet) {
         if (!running) {
             throw new IllegalStateException("This service has been closed");
         }
@@ -174,7 +172,7 @@ public final class RedisSubService implements AutoCloseable {
                 listener.unsubscribe();
             }
         } catch (RuntimeException exception) {
-            LOGGER.error("Failed to unsubscribe from channel '{}'", channel, exception);
+            log.error("Failed to unsubscribe from channel '{}'", channel, exception);
         }
 
         subscriber.interrupt();
@@ -186,7 +184,7 @@ public final class RedisSubService implements AutoCloseable {
                 connection.getClient().subscribe(listener, channel);
             } catch (RuntimeException exception) {
                 if (running) {
-                    LOGGER.error("Subscription to channel '{}' dropped, reconnecting", channel, exception);
+                    log.error("Subscription to channel '{}' dropped, reconnecting", channel, exception);
                 }
             }
             connected = false;
@@ -202,7 +200,7 @@ public final class RedisSubService implements AutoCloseable {
         }
     }
 
-    private void receive(String message) {
+    private void receive(final String message) {
         try {
             final JsonObject envelope = JsonParser.parseString(message).getAsJsonObject();
             if (source.equals(envelope.get("source").getAsString())) return;
@@ -212,7 +210,7 @@ public final class RedisSubService implements AutoCloseable {
 
             handler.accept(envelope.get("packet"));
         } catch (RuntimeException exception) {
-            LOGGER.error("Failed to handle a packet on channel '{}'", channel, exception);
+            log.error("Failed to handle a packet on channel '{}'", channel, exception);
         }
     }
 }
