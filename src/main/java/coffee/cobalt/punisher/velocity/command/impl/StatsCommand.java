@@ -20,7 +20,7 @@ package coffee.cobalt.punisher.velocity.command.impl;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.config.ConfigStore;
 import coffee.cobalt.punisher.common.config.impl.TemplatesConfig;
-import coffee.cobalt.punisher.common.punishment.PunishmentService;
+import coffee.cobalt.punisher.common.punishment.service.PunishmentService;
 import coffee.cobalt.punisher.velocity.command.CobaltPunisherBaseCommand;
 import com.google.inject.Inject;
 import com.velocitypowered.api.command.CommandSource;

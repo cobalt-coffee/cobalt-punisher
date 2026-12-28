@@ -22,7 +22,7 @@ import coffee.cobalt.punisher.api.event.EventBus;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.config.ConfigStore;
 import coffee.cobalt.punisher.common.config.impl.MessagesConfig;
-import coffee.cobalt.punisher.common.punishment.PunishmentService;
+import coffee.cobalt.punisher.common.punishment.service.PunishmentService;
 import com.google.inject.Inject;
 import com.velocitypowered.api.event.EventTask;
 import com.velocitypowered.api.event.ResultedEvent.ComponentResult;

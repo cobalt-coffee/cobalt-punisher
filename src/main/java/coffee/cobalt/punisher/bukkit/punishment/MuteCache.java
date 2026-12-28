@@ -19,8 +19,8 @@ package coffee.cobalt.punisher.bukkit.punishment;
 
 import coffee.cobalt.punisher.api.punishment.Punishment;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
-import coffee.cobalt.punisher.common.punishment.PunishmentService;
-import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
+import coffee.cobalt.punisher.common.punishment.service.PunishmentService;
+import coffee.cobalt.punisher.common.redis.pubsub.packet.PunishmentNotificationPacket;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
 import com.google.inject.Singleton;

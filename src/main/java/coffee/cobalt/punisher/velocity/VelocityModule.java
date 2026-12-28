@@ -18,7 +18,7 @@
 package coffee.cobalt.punisher.velocity;
 
 import coffee.cobalt.punisher.common.CobaltModule;
-import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
+import coffee.cobalt.punisher.common.redis.pubsub.packet.PunishmentNotificationPacket;
 import coffee.cobalt.punisher.velocity.punishment.VelocityPunishmentHandler;
 import com.google.inject.AbstractModule;
 import com.google.inject.Provides;

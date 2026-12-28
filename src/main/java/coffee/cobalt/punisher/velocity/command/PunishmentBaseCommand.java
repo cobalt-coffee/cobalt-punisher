@@ -23,7 +23,7 @@ import coffee.cobalt.punisher.common.config.ConfigStore;
 import coffee.cobalt.punisher.common.config.impl.MessagesConfig;
 import coffee.cobalt.punisher.common.config.impl.TemplatesConfig;
 import coffee.cobalt.punisher.api.player.KnownPlayer;
-import coffee.cobalt.punisher.common.punishment.PunishmentService;
+import coffee.cobalt.punisher.common.punishment.service.PunishmentService;
 import coffee.cobalt.punisher.velocity.player.NetworkPlayers;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.Player;

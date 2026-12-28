@@ -19,7 +19,7 @@ package coffee.cobalt.punisher.velocity;
 
 import coffee.cobalt.punisher.api.CobaltPunisherApi;
 import coffee.cobalt.punisher.common.CobaltModule;
-import coffee.cobalt.punisher.common.punishment.PunishmentService;
+import coffee.cobalt.punisher.common.punishment.service.PunishmentService;
 import coffee.cobalt.punisher.common.redis.RedisModule;
 import coffee.cobalt.punisher.common.storage.DatabaseModule;
 import coffee.cobalt.punisher.velocity.command.impl.BanCommand;

@@ -19,7 +19,7 @@ package coffee.cobalt.punisher.bukkit;
 
 import coffee.cobalt.punisher.bukkit.punishment.BukkitPunishmentHandler;
 import coffee.cobalt.punisher.common.CobaltModule;
-import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
+import coffee.cobalt.punisher.common.redis.pubsub.packet.PunishmentNotificationPacket;
 import com.google.inject.AbstractModule;
 import lombok.AllArgsConstructor;
 

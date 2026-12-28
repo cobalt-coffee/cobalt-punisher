@@ -15,14 +15,14 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-package coffee.cobalt.punisher.common.punishment;
+package coffee.cobalt.punisher.common.punishment.service;
 
 import coffee.cobalt.punisher.api.event.EventBus;
 import coffee.cobalt.punisher.api.event.PunishmentIssuedEvent;
 import coffee.cobalt.punisher.api.event.PunishmentResyncEvent;
 import coffee.cobalt.punisher.api.event.PunishmentRevokedEvent;
 import coffee.cobalt.punisher.api.punishment.Punishment;
-import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
+import coffee.cobalt.punisher.common.redis.pubsub.packet.PunishmentNotificationPacket;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 

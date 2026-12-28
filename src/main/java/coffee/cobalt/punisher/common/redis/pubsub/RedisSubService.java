@@ -158,12 +158,14 @@ public final class RedisSubService implements AutoCloseable {
     }
 
     private void subscribeUntilClosed() {
+        long delay = 5L;
         while (running) {
             try {
                 connection.getClient().subscribe(listener, channel.getBytes(StandardCharsets.UTF_8));
             } catch (RuntimeException exception) {
+                if (connected) delay = 5L;
                 if (running) {
-                    log.error("Subscription to channel '{}' dropped, reconnecting", channel, exception);
+                    log.error("No subscription to channel '{}', trying again in {} seconds", channel, delay, exception);
                 }
             }
             connected = false;
@@ -171,11 +173,13 @@ public final class RedisSubService implements AutoCloseable {
             if (!running) return;
 
             try {
-                Thread.sleep(Duration.ofSeconds(5L));
+                Thread.sleep(Duration.ofSeconds(delay));
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
                 return;
             }
+
+            delay = Math.min(delay * 2L, 30L);
         }
     }
 

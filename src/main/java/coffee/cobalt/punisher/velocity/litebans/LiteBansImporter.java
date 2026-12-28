@@ -22,7 +22,7 @@ import coffee.cobalt.punisher.api.punishment.Punishment;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.config.ConfigStore;
 import coffee.cobalt.punisher.common.config.impl.TemplatesConfig;
-import coffee.cobalt.punisher.common.punishment.PunishmentRepository;
+import coffee.cobalt.punisher.common.punishment.repository.PunishmentRepository;
 import com.google.inject.Inject;
 import litebans.api.Database;
 import lombok.RequiredArgsConstructor;

@@ -18,7 +18,7 @@
 package coffee.cobalt.punisher.common.config.impl;
 
 import coffee.cobalt.punisher.api.punishment.Punishment;
-import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
+import coffee.cobalt.punisher.common.redis.pubsub.packet.PunishmentNotificationPacket;
 import coffee.cobalt.punisher.common.util.TimeUtil;
 import de.exlll.configlib.Comment;
 import de.exlll.configlib.Configuration;

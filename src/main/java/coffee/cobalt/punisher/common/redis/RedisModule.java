@@ -18,9 +18,9 @@
 package coffee.cobalt.punisher.common.redis;
 
 import coffee.cobalt.punisher.common.config.ConfigStore;
-import coffee.cobalt.punisher.common.punishment.PunishmentAnnouncer;
+import coffee.cobalt.punisher.common.punishment.service.PunishmentAnnouncer;
 import coffee.cobalt.punisher.common.redis.pubsub.RedisSubService;
-import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
+import coffee.cobalt.punisher.common.redis.pubsub.packet.PunishmentNotificationPacket;
 import coffee.cobalt.punisher.common.redis.pubsub.proto.Packets.Envelope.PacketCase;
 import com.google.inject.AbstractModule;
 import com.google.inject.Injector;

@@ -18,7 +18,7 @@
 package coffee.cobalt.punisher.bukkit.punishment;
 
 import coffee.cobalt.punisher.bukkit.CobaltPunisherBukkit;
-import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
+import coffee.cobalt.punisher.common.redis.pubsub.packet.PunishmentNotificationPacket;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import lombok.RequiredArgsConstructor;

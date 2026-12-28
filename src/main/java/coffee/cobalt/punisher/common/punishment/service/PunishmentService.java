@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-package coffee.cobalt.punisher.common.punishment;
+package coffee.cobalt.punisher.common.punishment.service;
 
 import coffee.cobalt.punisher.api.CobaltPunisherApi;
 import coffee.cobalt.punisher.api.event.EventBus;
@@ -28,7 +28,8 @@ import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.config.ConfigStore;
 import coffee.cobalt.punisher.common.config.impl.PunisherConfig;
 import coffee.cobalt.punisher.common.config.impl.TemplatesConfig;
-import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
+import coffee.cobalt.punisher.common.punishment.repository.PunishmentRepository;
+import coffee.cobalt.punisher.common.redis.pubsub.packet.PunishmentNotificationPacket;
 import coffee.cobalt.punisher.common.storage.DatabaseExecutor;
 import coffee.cobalt.punisher.common.storage.TransactionalOrchestrator;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;

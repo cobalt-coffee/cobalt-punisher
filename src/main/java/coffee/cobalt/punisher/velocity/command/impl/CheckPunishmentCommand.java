@@ -19,7 +19,7 @@ package coffee.cobalt.punisher.velocity.command.impl;
 
 import coffee.cobalt.punisher.api.punishment.Punishment;
 import coffee.cobalt.punisher.common.config.ConfigStore;
-import coffee.cobalt.punisher.common.punishment.PunishmentService;
+import coffee.cobalt.punisher.common.punishment.service.PunishmentService;
 import coffee.cobalt.punisher.velocity.command.PunishmentBaseCommand;
 import coffee.cobalt.punisher.velocity.player.NetworkPlayers;
 import com.google.inject.Inject;
