@@ -24,7 +24,7 @@ import coffee.cobalt.punisher.common.punishment.service.PunishmentAnnouncer;
 import coffee.cobalt.punisher.common.punishment.service.PunishmentService;
 import coffee.cobalt.punisher.common.redis.pubsub.RedisSubService;
 import coffee.cobalt.punisher.common.redis.pubsub.packet.PunishmentNotificationPacket;
-import coffee.cobalt.punisher.common.redis.pubsub.proto.Packets.Envelope;
+import coffee.cobalt.punisher.common.redis.pubsub.proto.Packets;
 import com.google.inject.AbstractModule;
 import com.google.inject.Provider;
 import com.google.inject.Provides;
@@ -43,6 +43,6 @@ public final class PunishmentModule extends AbstractModule {
     @Provides
     @Singleton
     public PunishmentAnnouncer punishmentAnnouncer(final PunishmentNotificationPacket.Handler handler, final EventBus events, final Provider<RedisSubService> redis) {
-        return new PunishmentAnnouncer(handler, events, packet -> redis.get().publish(Envelope.newBuilder().setPunishmentNotification(packet.toProto())));
+        return new PunishmentAnnouncer(handler, events, packet -> redis.get().publish(Packets.envelope.newBuilder().setPunishmentNotification(packet.toProto())));
     }
 }

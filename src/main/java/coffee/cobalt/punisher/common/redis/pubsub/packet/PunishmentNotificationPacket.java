@@ -42,8 +42,8 @@ public class PunishmentNotificationPacket {
         this.broadcast = broadcast;
     }
 
-    public Packets.PunishmentNotification toProto() {
-        final Packets.Punishment.Builder stored = Packets.Punishment.newBuilder()
+    public Packets.punishment_notification toProto() {
+        final Packets.punishment.Builder stored = Packets.punishment.newBuilder()
                 .setId(punishment.id())
                 .setTarget(toProto(punishment.target()))
                 .setType(punishment.type().name())
@@ -55,7 +55,7 @@ public class PunishmentNotificationPacket {
         if (punishment.revokedAt() != null) stored.setRevokedAt(punishment.revokedAt().toEpochMilli());
         if (punishment.revokedBy() != null) stored.setRevokedBy(toProto(punishment.revokedBy()));
 
-        final Packets.PunishmentNotification.Builder notification = Packets.PunishmentNotification.newBuilder()
+        final Packets.punishment_notification.Builder notification = Packets.punishment_notification.newBuilder()
                 .setPunishment(stored)
                 .setTargetName(targetName)
                 .setBroadcast(broadcast);
@@ -64,8 +64,8 @@ public class PunishmentNotificationPacket {
         return notification.build();
     }
 
-    public static PunishmentNotificationPacket fromProto(final Packets.PunishmentNotification notification) {
-        final Packets.Punishment stored = notification.getPunishment();
+    public static PunishmentNotificationPacket fromProto(final Packets.punishment_notification notification) {
+        final Packets.punishment stored = notification.getPunishment();
         final Punishment punishment = new Punishment(
                 stored.getId(),
                 fromProto(stored.getTarget()),
@@ -87,14 +87,14 @@ public class PunishmentNotificationPacket {
         );
     }
 
-    private static Packets.Uuid toProto(final UUID uuid) {
-        return Packets.Uuid.newBuilder()
+    private static Packets.uuid toProto(final UUID uuid) {
+        return Packets.uuid.newBuilder()
                 .setMostSignificantBits(uuid.getMostSignificantBits())
                 .setLeastSignificantBits(uuid.getLeastSignificantBits())
                 .build();
     }
 
-    private static UUID fromProto(final Packets.Uuid uuid) {
+    private static UUID fromProto(final Packets.uuid uuid) {
         return new UUID(uuid.getMostSignificantBits(), uuid.getLeastSignificantBits());
     }
 

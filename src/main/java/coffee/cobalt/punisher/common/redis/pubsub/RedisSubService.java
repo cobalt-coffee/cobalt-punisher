@@ -18,8 +18,8 @@
 package coffee.cobalt.punisher.common.redis.pubsub;
 
 import coffee.cobalt.punisher.common.redis.RedisConnection;
-import coffee.cobalt.punisher.common.redis.pubsub.proto.Packets.Envelope;
-import coffee.cobalt.punisher.common.redis.pubsub.proto.Packets.Envelope.PacketCase;
+import coffee.cobalt.punisher.common.redis.pubsub.proto.Packets;
+import coffee.cobalt.punisher.common.redis.pubsub.proto.Packets.envelope.PacketCase;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.protobuf.InvalidProtocolBufferException;
 import lombok.Getter;
@@ -44,7 +44,7 @@ public final class RedisSubService implements AutoCloseable {
     private final RedisConnection connection;
     private final Runnable resync;
 
-    private final Map<PacketCase, Consumer<Envelope>> handlers = new ConcurrentHashMap<>();
+    private final Map<PacketCase, Consumer<Packets.envelope>> handlers = new ConcurrentHashMap<>();
 
     @Getter
     private final String channel;
@@ -119,7 +119,7 @@ public final class RedisSubService implements AutoCloseable {
     }
 
     @CanIgnoreReturnValue
-    public RedisSubService register(final PacketCase type, final Consumer<Envelope> handler) {
+    public RedisSubService register(final PacketCase type, final Consumer<Packets.envelope> handler) {
         if (handlers.putIfAbsent(type, handler) != null) {
             throw new IllegalStateException("Packet " + type + " is already registered");
         }
@@ -128,7 +128,7 @@ public final class RedisSubService implements AutoCloseable {
     }
 
     @CanIgnoreReturnValue
-    public long publish(final Envelope.Builder envelope) {
+    public long publish(final Packets.envelope.Builder envelope) {
         if (!running) {
             throw new IllegalStateException("This service has been closed");
         }
@@ -185,10 +185,10 @@ public final class RedisSubService implements AutoCloseable {
 
     private void receive(final byte[] message) {
         try {
-            final Envelope envelope = Envelope.parseFrom(message);
+            final Packets.envelope envelope = Packets.envelope.parseFrom(message);
             if (source.equals(envelope.getSource())) return;
 
-            final Consumer<Envelope> handler = handlers.get(envelope.getPacketCase());
+            final Consumer<Packets.envelope> handler = handlers.get(envelope.getPacketCase());
             if (handler == null) return;
 
             handler.accept(envelope);
