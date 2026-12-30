@@ -17,6 +17,7 @@
  */
 package coffee.cobalt.punisher.velocity.command;
 
+import coffee.cobalt.punisher.api.event.EventCancelledException;
 import coffee.cobalt.punisher.api.punishment.PunishResult;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.config.ConfigStore;
@@ -42,7 +43,6 @@ import org.incendo.cloud.velocity.VelocityCommandManager;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
@@ -141,7 +141,7 @@ public abstract class PunishmentBaseCommand {
                     return CompletableFuture.completedFuture(null);
                 }))
                 .exceptionally(exception -> {
-                    if (exception.getCause() instanceof CancellationException) {
+                    if (exception.getCause() instanceof EventCancelledException) {
                         reply(context.sender(), messages().getCommands().getCancelled());
                         return null;
                     }

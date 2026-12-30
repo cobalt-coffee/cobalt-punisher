@@ -19,6 +19,7 @@ package coffee.cobalt.punisher.common.punishment.service;
 
 import coffee.cobalt.punisher.api.CobaltPunisherApi;
 import coffee.cobalt.punisher.api.event.EventBus;
+import coffee.cobalt.punisher.api.event.EventCancelledException;
 import coffee.cobalt.punisher.api.event.PrePunishmentEvent;
 import coffee.cobalt.punisher.api.event.PrePunishmentRevokeEvent;
 import coffee.cobalt.punisher.api.player.KnownPlayer;
@@ -46,7 +47,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ThreadLocalRandom;
@@ -88,7 +88,7 @@ public class PunishmentService implements CobaltPunisherApi {
             PrePunishmentEvent event = new PrePunishmentEvent(target, issuer, type, name);
             events.post(event);
             if (event.isCancelled()) {
-                throw new CancellationException("A listener cancelled the " + type + " of " + target);
+                throw new EventCancelledException("A listener cancelled the " + type + " of " + target);
             }
 
             PunishResult result = orchestrator.orchestrateTransactionally(tx -> {
@@ -134,7 +134,7 @@ public class PunishmentService implements CobaltPunisherApi {
             PrePunishmentRevokeEvent event = new PrePunishmentRevokeEvent(target, revoker, type);
             events.post(event);
             if (event.isCancelled()) {
-                throw new CancellationException("A listener cancelled lifting the " + type + " of " + target);
+                throw new EventCancelledException("A listener cancelled lifting the " + type + " of " + target);
             }
 
             Optional<Punishment> revoked = orchestrator.orchestrateTransactionally(tx -> {
