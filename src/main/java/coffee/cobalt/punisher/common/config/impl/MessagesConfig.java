@@ -110,9 +110,10 @@ public class MessagesConfig {
         private String unban = "<dark_gray>[<red>Punisher</red>]</dark_gray> <white><player></white> <gray>was unbanned by <white><issuer></white>";
         private String unmute = "<dark_gray>[<red>Punisher</red>]</dark_gray> <white><player></white> <gray>was unmuted by <white><issuer></white>";
 
-        @Comment({"", "These three cover types added by other plugins."})
+        @Comment({"", "These four cover types added by other plugins, oneshotcustom the ones that happen once, like a kick."})
         private String custom = "<dark_gray>[<red>Punisher</red>]</dark_gray> <white><player></white> <gray>received a permanent <type> from <white><issuer></white>: <white><reason>";
         private String tempcustom = "<dark_gray>[<red>Punisher</red>]</dark_gray> <white><player></white> <gray>received a <white><duration></white> <type> from <white><issuer></white>: <white><reason>";
+        private String oneshotcustom = "<dark_gray>[<red>Punisher</red>]</dark_gray> <white><player></white> <gray>received a <type> from <white><issuer></white>: <white><reason>";
         private String uncustom = "<dark_gray>[<red>Punisher</red>]</dark_gray> <white><player></white><gray>'s <type> was lifted by <white><issuer></white>";
     }
 
@@ -132,11 +133,13 @@ public class MessagesConfig {
         private String failed = "<red>Something went wrong, the console knows more.";
         private String cancelled = "<red>Another plugin stopped this.";
 
-        @Comment({"", "The history command shows ten entries per page; <status> is one of the three status lines below."})
+        @Comment({"", "The history command shows ten entries per page; <status> is one of the three status lines below.",
+                "historyOneShot is for types added by other plugins that happen once, like a kick."})
         private String historyEmpty = "<gray><player> has a clean record.";
         private String historyHeader = "<gray>Punishments of <white><player></white> <dark_gray>(page <page> of <pages>)";
         private String historyEntry = "<dark_gray>[<date>]</dark_gray> <status> <white><type></white> <gray>by <white><issuer></white> <dark_gray>(<duration>)</dark_gray><gray>: <reason>";
         private String historyKick = "<dark_gray>[<date>]</dark_gray> <white>kick</white> <gray>by <white><issuer></white>: <reason>";
+        private String historyOneShot = "<dark_gray>[<date>]</dark_gray> <white><type></white> <gray>by <white><issuer></white>: <reason>";
         private String statusActive = "<green>active</green>";
         private String statusExpired = "<gray>expired</gray>";
         private String statusLifted = "<gray>lifted</gray>";
@@ -210,7 +213,10 @@ public class MessagesConfig {
             case "BAN" -> punishment.isPermanent() ? notifications.ban : notifications.tempban;
             case "MUTE" -> punishment.isPermanent() ? notifications.mute : notifications.tempmute;
             case "KICK" -> notifications.kick;
-            default -> punishment.isPermanent() ? notifications.custom : notifications.tempcustom;
+            default -> {
+                if (punishment.type().oneShot()) yield notifications.oneshotcustom;
+                yield punishment.isPermanent() ? notifications.custom : notifications.tempcustom;
+            }
         };
     }
 

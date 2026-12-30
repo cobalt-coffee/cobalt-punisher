@@ -183,7 +183,7 @@ public final class JooqPunishmentRepository implements PunishmentRepository {
     }
 
     private static Condition inForce(Instant now) {
-        return COBALT_PUNISHER_PUNISHMENTS.TYPE.ne(PunishmentType.KICK.name())
+        return COBALT_PUNISHER_PUNISHMENTS.ONE_SHOT.eq(false)
                 .and(COBALT_PUNISHER_PUNISHMENTS.REVOKED_AT.isNull())
                 .and(COBALT_PUNISHER_PUNISHMENTS.EXPIRES_AT.isNull().or(COBALT_PUNISHER_PUNISHMENTS.EXPIRES_AT.gt(now.toEpochMilli())));
     }
@@ -194,6 +194,7 @@ public final class JooqPunishmentRepository implements PunishmentRepository {
                 .setTarget(punishment.target())
                 .setIssuer(punishment.issuer())
                 .setType(punishment.type().name())
+                .setOneShot(punishment.type().oneShot())
                 .setReason(punishment.reason())
                 .setServer(punishment.server())
                 .setIssuedAt(punishment.issuedAt().toEpochMilli())
@@ -207,7 +208,7 @@ public final class JooqPunishmentRepository implements PunishmentRepository {
                 record.getId(),
                 record.getTarget(),
                 record.getIssuer(),
-                new PunishmentType(record.getType()),
+                new PunishmentType(record.getType(), record.getOneShot()),
                 record.getReason(),
                 record.getServer(),
                 Instant.ofEpochMilli(record.getIssuedAt()),

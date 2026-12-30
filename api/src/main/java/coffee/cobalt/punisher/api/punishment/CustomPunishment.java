@@ -55,7 +55,15 @@ public abstract class CustomPunishment {
      * @throws IllegalArgumentException if the name is not valid
      */
     protected CustomPunishment(String name) {
-        type = new PunishmentType(name);
+        this(new PunishmentType(name));
+    }
+
+    /**
+     * Pass {@code new PunishmentType(name, true)} for a one-shot punishment. Enforce it in
+     * {@link #onIssued}, because {@link #isPunished(UUID)} is always false for it.
+     */
+    protected CustomPunishment(PunishmentType type) {
+        this.type = type;
     }
 
     /**
