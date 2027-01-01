@@ -72,8 +72,15 @@ public final class EventBus {
                     if (Modifier.isStatic(method.getModifiers()) || method.getParameterCount() != 1) {
                         throw new IllegalArgumentException("@Subscribe method " + method + " must be non-static and take exactly one parameter");
                     }
-                    MethodHandle handle = lookup.unreflect(method).bindTo(listener).asType(MethodType.methodType(void.class, Object.class));
-                    found.computeIfAbsent(method.getParameterTypes()[0], event -> new ArrayList<>()).add(new Subscriber(listener, handle));
+
+                    Class<?> paramType = method.getParameterTypes()[0];
+
+                    if (!Event.class.isAssignableFrom(paramType) || Modifier.isAbstract(paramType.getModifiers())) {
+                        throw new IllegalArgumentException("Parameter of method annotated with @Subscribe is not a subclass of Event");
+                    }
+
+                    MethodHandle handle = lookup.unreflect(method).bindTo(listener).asType(MethodType.methodType(void.class, Event.class));
+                    found.computeIfAbsent(paramType, event -> new ArrayList<>()).add(new Subscriber(listener, handle));
                 }
             }
         } catch (IllegalAccessException e) {
@@ -97,7 +104,7 @@ public final class EventBus {
     }
 
     @ApiStatus.Internal
-    public void post(Object event) {
+    public void post(Event event) {
         for (Subscriber subscriber : subscribers.getOrDefault(event.getClass(), List.of())) {
             try {
                 subscriber.handle().invokeExact(event);

@@ -32,7 +32,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 @Getter
 @RequiredArgsConstructor(onConstructor_ = @ApiStatus.Internal)
-public class BannedLoginAttemptEvent {
+public class BannedLoginAttemptEvent extends Event {
 
     /**
      * The ban in force. Its {@link Punishment#target()} is the player.
