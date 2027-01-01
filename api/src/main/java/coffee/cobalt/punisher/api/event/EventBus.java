@@ -76,7 +76,7 @@ public final class EventBus {
                     Class<?> paramType = method.getParameterTypes()[0];
 
                     if (!Event.class.isAssignableFrom(paramType) || Modifier.isAbstract(paramType.getModifiers())) {
-                        throw new IllegalArgumentException("Parameter of method annotated with @Subscribe is not a subclass of Event");
+                        throw new IllegalArgumentException("Method " + method.getName() + " is annotated with @Subscribe, but it's parameter is not a sub-class of Event");
                     }
 
                     MethodHandle handle = lookup.unreflect(method).bindTo(listener).asType(MethodType.methodType(void.class, Event.class));
