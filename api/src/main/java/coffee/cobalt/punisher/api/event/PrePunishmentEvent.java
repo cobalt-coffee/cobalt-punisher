@@ -48,7 +48,7 @@ import java.util.UUID;
  */
 @Getter
 @RequiredArgsConstructor(onConstructor_ = @ApiStatus.Internal)
-public class PrePunishmentEvent {
+public class PrePunishmentEvent implements Cancellable {
 
     /**
      * The player about to be punished.
