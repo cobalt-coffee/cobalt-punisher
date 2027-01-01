@@ -20,10 +20,19 @@ tasks {
             attributes["paperweight-mappings-namespace"] = "mojang"
         }
     }
+
+    javadoc {
+        (options as StandardJavadocDocletOptions).apply {
+            links("https://docs.oracle.com/en/java/javase/25/docs/api/")
+            addBooleanOption("Xdoclint:-missing", true)
+        }
+    }
+
 }
 
 java {
     withSourcesJar()
+    withJavadocJar()
 }
 
 publishing {
