@@ -6,11 +6,13 @@ plugins {
     alias(libs.plugins.run.paper)
     alias(libs.plugins.jooq.codegen)
     alias(libs.plugins.shadow)
+    alias(libs.plugins.lombok)
 }
 
 allprojects {
     apply(plugin = "java-library")
     apply(plugin = "maven-publish")
+    apply(plugin = "io.freefair.lombok")
 
     group = "coffee.cobalt"
     version = "1.0"
@@ -30,9 +32,6 @@ allprojects {
 
     dependencies {
         "compileOnly"(rootProject.libs.paper.api)
-
-        "compileOnly"(rootProject.libs.lombok)
-        "annotationProcessor"(rootProject.libs.lombok)
     }
 
     tasks {
