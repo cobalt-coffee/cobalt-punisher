@@ -30,8 +30,11 @@ package coffee.cobalt.punisher.api.punishment;
  * {@link coffee.cobalt.punisher.api.CobaltPunisherApi#punish} needs entries with {@code types: [THE_NAME]}.
  *
  * @param name 1 to 16 characters of {@code A-Z}, {@code 0-9} and {@code _}
+ * @param oneShot true if it happens once, like a kick, instead of lasting for some time. A one-shot
+ *                punishment has no duration, is never in force, can't be lifted and is only kept for
+ *                the history. Two types with the same name are equal even if this differs.
  */
-public record PunishmentType(String name) {
+public record PunishmentType(String name, boolean oneShot) {
 
     /**
      * Blocks regular chat on the backends. Muted players can still run commands.
@@ -46,13 +49,30 @@ public record PunishmentType(String name) {
     /**
      * Disconnects the player once. A kick is never in force and is only kept for the history.
      */
-    public static final PunishmentType KICK = new PunishmentType("KICK");
+    public static final PunishmentType KICK = new PunishmentType("KICK", true);
 
     public PunishmentType {
         // The bound comes from the type VARCHAR(16) column.
         if (!name.matches("[A-Z0-9_]{1,16}")) {
             throw new IllegalArgumentException("'" + name + "' is not a punishment type, use 1 to 16 characters of A-Z, 0-9 and _");
         }
+    }
+
+    /**
+     * A type that lasts for some time, unless the name is that of {@link #KICK}.
+     */
+    public PunishmentType(String name) {
+        this(name, name.equals("KICK"));
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof PunishmentType type && name.equals(type.name);
+    }
+
+    @Override
+    public int hashCode() {
+        return name.hashCode();
     }
 
     @Override

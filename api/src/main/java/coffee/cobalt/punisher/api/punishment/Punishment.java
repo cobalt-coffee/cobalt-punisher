@@ -32,7 +32,7 @@ import java.util.UUID;
  * @param issuer the staff member who issued it, or null for console
  * @param reason the reason shown to the player
  * @param server the server the punishment was issued on
- * @param expiresAt when it runs out, or null if permanent
+ * @param expiresAt when it runs out, or null if permanent or {@linkplain PunishmentType#oneShot() one-shot}
  * @param revokedAt when it was lifted by hand, or null if it never was
  * @param revokedBy who lifted it, or null for console or a punishment that still stands
  */
@@ -69,9 +69,10 @@ public record Punishment(
     /**
      * Expiry is checked live, but a lift that happened after this snapshot was taken is not seen here.
      *
-     * @return true if the punishment is in force: not lifted, not expired, and not a kick
+     * @return true if the punishment is in force: not lifted, not expired, and not of a
+     *         {@linkplain PunishmentType#oneShot() one-shot} type such as a kick
      */
     public boolean isActive() {
-        return !PunishmentType.KICK.equals(type) && !isRevoked() && !hasExpired();
+        return !type.oneShot() && !isRevoked() && !hasExpired();
     }
 }

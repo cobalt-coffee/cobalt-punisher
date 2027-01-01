@@ -81,6 +81,9 @@ public class PunishmentService implements CobaltPunisherApi {
         TemplatesConfig templates = configs.get(TemplatesConfig.class);
         String name = templates.find(type, reason).orElseThrow(() -> new IllegalArgumentException("templates.yml has no " + type + " reason called " + reason));
         TemplatesConfig.Template template = templates.getTemplates().get(name);
+        if (!type.oneShot() && template.getDurations().isEmpty()) {
+            throw new IllegalArgumentException("templates.yml: " + name + " has no durations, " + type + " needs at least one");
+        }
 
         return async(() -> {
             PrePunishmentEvent event = new PrePunishmentEvent(target, issuer, type, name);
@@ -94,12 +97,12 @@ public class PunishmentService implements CobaltPunisherApi {
                 // The database and Redis carry milliseconds, so anything finer would make this differ from what comes back.
                 Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
 
-                Punishment active = repository.findActive(target, type, now).orElse(null);
+                Punishment active = type.oneShot() ? null : repository.findActive(target, type, now).orElse(null);
                 if (active != null) {
                     return PunishResult.alreadyPunished(active);
                 }
 
-                Duration duration = PunishmentType.KICK.equals(type) ? null : template.duration(repository.countOffences(target, type, name));
+                Duration duration = type.oneShot() ? null : template.duration(repository.countOffences(target, type, name));
 
                 Punishment punishment = new Punishment(
                         newId(),

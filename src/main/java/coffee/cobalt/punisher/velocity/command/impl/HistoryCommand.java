@@ -75,12 +75,17 @@ public final class HistoryCommand extends PunishmentBaseCommand {
 
                 for (Punishment entry : entries) {
                     String issuer = entry.issuer() == null ? null : names.getOrDefault(entry.issuer(), entry.issuer().toString());
-                    reply(context.sender(), PunishmentType.KICK.equals(entry.type()) ? messages().getCommands().getHistoryKick() : messages().getCommands().getHistoryEntry(),
+                    reply(context.sender(), line(entry),
                             messages().placeholders(entry, target.name(), issuer),
                             Placeholder.parsed("status", status(entry)));
                 }
             });
         }));
+    }
+
+    private String line(Punishment punishment) {
+        if (PunishmentType.KICK.equals(punishment.type())) return messages().getCommands().getHistoryKick();
+        return punishment.type().oneShot() ? messages().getCommands().getHistoryOneShot() : messages().getCommands().getHistoryEntry();
     }
 
     private String status(Punishment punishment) {

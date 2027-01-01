@@ -47,7 +47,8 @@ public class TemplatesConfig {
             "             plugin, like VOICE_MUTE: that plugin issues and enforces it, and no command here offers it.",
             "  durations  one entry per offence: the first punishment of a type for this reason lasts as long as the first entry,",
             "             the second as long as the second, and so on; after the last entry it keeps repeating.",
-            "             Written like 30d, 12h or 1d12h (d, h, m, s), or permanent. Kicks have no duration.",
+            "             Written like 30d, 12h or 1d12h (d, h, m, s), or permanent. Kicks have no duration,",
+            "             and neither do types of other plugins that happen only once.",
             "",
             "Offences are counted per player, reason and type, so an earlier kick never raises a ban.",
             "Punishments that were lifted do not count; expired ones do."
@@ -111,8 +112,8 @@ public class TemplatesConfig {
                     throw new IllegalArgumentException("templates.yml: " + reason + ": " + exception.getMessage());
                 }
             }
-            if (template.durations.isEmpty() && !template.types.stream().allMatch("KICK"::equals)) {
-                throw new IllegalArgumentException("templates.yml: " + reason + " has no durations, only KICK can go without");
+            if (template.durations.isEmpty() && (template.types.contains("BAN") || template.types.contains("MUTE"))) {
+                throw new IllegalArgumentException("templates.yml: " + reason + " has no durations, BAN and MUTE need at least one");
             }
             for (String duration : template.durations) {
                 if (duration.equalsIgnoreCase("permanent")) continue;

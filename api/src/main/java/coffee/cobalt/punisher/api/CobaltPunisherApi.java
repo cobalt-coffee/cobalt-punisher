@@ -41,7 +41,8 @@ import java.util.concurrent.CompletableFuture;
  * thread, and switch to your server's scheduler before touching game state.
  * <p>
  * A punishment is in force when {@link Punishment#isActive()} says so: it was not lifted, has not
- * run out, and is not a kick. Kicks are only kept for the history.
+ * run out, and its type is not {@linkplain PunishmentType#oneShot() one-shot}. One-shot punishments such
+ * as kicks are only kept for the history.
  */
 public interface CobaltPunisherApi {
 
@@ -71,7 +72,8 @@ public interface CobaltPunisherApi {
     /**
      * The duration comes from the reason's template in {@code templates.yml}. A first offence gets
      * the first duration listed there, a second offence the second, and the last one repeats after
-     * that. Earlier punishments that were lifted don't count as offences. Kicks have no duration.
+     * that. Earlier punishments that were lifted don't count as offences. Kicks and other
+     * {@linkplain PunishmentType#oneShot() one-shot} types have no duration.
      * The proxy disconnects banned and kicked players, so you don't have to. A plugin's own
      * {@link PunishmentType} is stored and announced the same way, but that plugin enforces it.
      *
@@ -79,9 +81,10 @@ public interface CobaltPunisherApi {
      * @param reason one of {@link #reasons(PunishmentType)}, matched case-insensitively. The
      *               punishment stores the spelling from the config.
      * @return {@code ISSUED} with the new punishment, or {@code ALREADY_PUNISHED} with the one
-     *         already in force, in which case nothing is stored. Kicks always come back issued.
-     * @throws IllegalArgumentException if no template of this type has that reason. It is thrown
-     *                                  by this call, not through the future.
+     *         already in force, in which case nothing is stored. One-shot types always come back issued.
+     * @throws IllegalArgumentException if no template of this type has that reason, or the
+     *                                  template has no durations and the type is not one-shot. It
+     *                                  is thrown by this call, not through the future.
      */
     CompletableFuture<PunishResult> punish(UUID target, @Nullable UUID issuer, PunishmentType type, String reason);
 
@@ -92,7 +95,8 @@ public interface CobaltPunisherApi {
     CompletableFuture<Optional<Punishment>> revoke(UUID target, PunishmentType type, @Nullable UUID revoker);
 
     /**
-     * @return the target's punishment of this type that is in force, or empty. Always empty for kicks.
+     * @return the target's punishment of this type that is in force, or empty. Always empty for
+     *         one-shot types.
      */
     CompletableFuture<Optional<Punishment>> activePunishment(UUID target, PunishmentType type);
 
