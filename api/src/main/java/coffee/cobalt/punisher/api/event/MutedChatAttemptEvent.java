@@ -31,7 +31,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 @Getter
 @RequiredArgsConstructor(onConstructor_ = @ApiStatus.Internal)
-public class MutedChatAttemptEvent {
+public class MutedChatAttemptEvent extends Event {
 
     /**
      * The mute in force. Its {@link Punishment#target()} is the player.

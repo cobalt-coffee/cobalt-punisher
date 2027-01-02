@@ -33,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
  */
 @Getter
 @RequiredArgsConstructor(onConstructor_ = @ApiStatus.Internal)
-public class PunishmentRevokedEvent {
+public class PunishmentRevokedEvent extends Event {
 
     private final Punishment punishment;
 

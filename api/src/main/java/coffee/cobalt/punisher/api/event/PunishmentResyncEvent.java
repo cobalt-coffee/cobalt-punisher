@@ -25,5 +25,5 @@ import org.jetbrains.annotations.ApiStatus;
  * sent while it was disconnected are lost, so anything cached from them may be out of date.
  */
 @NoArgsConstructor(onConstructor_ = @ApiStatus.Internal)
-public class PunishmentResyncEvent {
+public class PunishmentResyncEvent extends Event {
 }
