@@ -35,6 +35,7 @@ message punishment {
   optional int64 expires_at = 8;
   optional int64 revoked_at = 9;
   optional uuid revoked_by = 10;
+  bool one_shot = 11;
 }
 
 message uuid {

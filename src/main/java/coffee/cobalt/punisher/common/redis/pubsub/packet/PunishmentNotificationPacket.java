@@ -47,6 +47,7 @@ public class PunishmentNotificationPacket {
                 .setId(punishment.id())
                 .setTarget(toProto(punishment.target()))
                 .setType(punishment.type().name())
+                .setOneShot(punishment.type().oneShot())
                 .setReason(punishment.reason())
                 .setServer(punishment.server())
                 .setIssuedAt(punishment.issuedAt().toEpochMilli());
@@ -70,7 +71,7 @@ public class PunishmentNotificationPacket {
                 stored.getId(),
                 fromProto(stored.getTarget()),
                 stored.hasIssuer() ? fromProto(stored.getIssuer()) : null,
-                new PunishmentType(stored.getType()),
+                new PunishmentType(stored.getType(), stored.getOneShot()),
                 stored.getReason(),
                 stored.getServer(),
                 Instant.ofEpochMilli(stored.getIssuedAt()),
