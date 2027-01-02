@@ -31,7 +31,7 @@ public final class AsyncPlayerPreLoginListener implements Listener {
     private final MuteCache mutes;
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onPreLogin(AsyncPlayerPreLoginEvent event) {
+    public void onPreLogin(final AsyncPlayerPreLoginEvent event) {
         if (event.getLoginResult() != AsyncPlayerPreLoginEvent.Result.ALLOWED) return;
 
         mutes.arrive(event.getUniqueId()).join();

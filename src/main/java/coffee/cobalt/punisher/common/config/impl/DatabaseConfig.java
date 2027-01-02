@@ -104,7 +104,7 @@ public class DatabaseConfig {
         private final SQLDialect jooq;
         private final String driverClassName;
 
-        public String jdbcUrl(DatabaseConfig config) {
+        public String jdbcUrl(final DatabaseConfig config) {
             return switch (this) {
                 case POSTGRES -> "jdbc:postgresql://%s:%d/%s".formatted(config.host, config.port, config.database) + (config.sslMode.isBlank() ? "" : "?sslmode=" + config.sslMode);
                 case MYSQL -> "jdbc:mariadb://%s:%d/%s".formatted(config.host, config.port, config.database) + (config.sslMode.isBlank() ? "" : "?sslMode=" + config.sslMode);

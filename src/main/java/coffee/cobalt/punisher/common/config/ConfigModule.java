@@ -34,7 +34,7 @@ public final class ConfigModule extends AbstractModule {
         store.types().forEach(type -> bindConfig(type, store));
     }
 
-    private <T> void bindConfig(Class<T> type, ConfigStore store) {
+    private <T> void bindConfig(final Class<T> type, final ConfigStore store) {
         bind(type).toProvider(() -> store.get(type));
     }
 }

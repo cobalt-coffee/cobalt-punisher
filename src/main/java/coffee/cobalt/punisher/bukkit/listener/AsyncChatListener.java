@@ -37,7 +37,7 @@ public final class AsyncChatListener implements Listener {
     private final EventBus events;
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    public void onChat(AsyncChatEvent event) {
+    public void onChat(final AsyncChatEvent event) {
         MessagesConfig messages = configs.get(MessagesConfig.class);
         mutes.get(event.getPlayer().getUniqueId()).ifPresent(mute -> {
             event.setCancelled(true);

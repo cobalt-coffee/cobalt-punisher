@@ -18,10 +18,10 @@
 package coffee.cobalt.punisher.common.redis;
 
 import coffee.cobalt.punisher.common.config.ConfigStore;
-import coffee.cobalt.punisher.common.punishment.PunishmentAnnouncer;
+import coffee.cobalt.punisher.common.punishment.service.PunishmentAnnouncer;
 import coffee.cobalt.punisher.common.redis.pubsub.RedisSubService;
-import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
-import coffee.cobalt.punisher.common.redis.pubsub.impl.ReloadPacket;
+import coffee.cobalt.punisher.common.redis.pubsub.packet.PunishmentNotificationPacket;
+import coffee.cobalt.punisher.common.redis.pubsub.proto.Packets.envelope.PacketCase;
 import com.google.inject.AbstractModule;
 import com.google.inject.Injector;
 import com.google.inject.Provides;
@@ -36,16 +36,16 @@ public final class RedisModule extends AbstractModule {
 
     @Provides
     @Singleton
-    public RedisSubService redisSubService(RedisConnection connection, PunishmentAnnouncer announcer, ConfigStore configs) {
+    public RedisSubService redisSubService(final RedisConnection connection, final PunishmentAnnouncer announcer, final ConfigStore configs) {
         final RedisSubService redisSubService = new RedisSubService(connection, "cobalt-punisher", announcer::resync);
 
-        redisSubService.register("punishment-notification", PunishmentNotificationPacket.class, announcer::receive);
-        redisSubService.register("reload", ReloadPacket.class, packet -> configs.reload());
+        redisSubService.register(PacketCase.PUNISHMENT_NOTIFICATION, envelope -> announcer.receive(PunishmentNotificationPacket.fromProto(envelope.getPunishmentNotification())));
+        redisSubService.register(PacketCase.RELOAD, envelope -> configs.reload());
 
         return redisSubService;
     }
 
-    public static void close(Injector injector) {
+    public static void close(final Injector injector) {
         injector.getInstance(RedisSubService.class).close();
         injector.getInstance(RedisConnection.class).close();
     }

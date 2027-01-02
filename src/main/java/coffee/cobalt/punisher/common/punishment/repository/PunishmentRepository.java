@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-package coffee.cobalt.punisher.common.punishment;
+package coffee.cobalt.punisher.common.punishment.repository;
 
 import coffee.cobalt.punisher.api.player.KnownPlayer;
 import coffee.cobalt.punisher.api.punishment.Punishment;

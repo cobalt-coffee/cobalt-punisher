@@ -35,7 +35,7 @@ public class RedisConnection implements AutoCloseable {
     private final RedisClient client;
 
     @Inject
-    public RedisConnection(DatabaseConfig config) {
+    public RedisConnection(final DatabaseConfig config) {
         final DatabaseConfig.Redis redis = config.getRedis();
 
         final DefaultJedisClientConfig.Builder clientConfig = DefaultJedisClientConfig.builder()
@@ -63,7 +63,7 @@ public class RedisConnection implements AutoCloseable {
         client.close();
     }
 
-    private static ConnectionPoolConfig poolConfig(int poolSize) {
+    private static ConnectionPoolConfig poolConfig(final int poolSize) {
         if (poolSize < 1) {
             throw new IllegalArgumentException("poolSize must be at least 1, but was " + poolSize);
         }
@@ -85,7 +85,7 @@ public class RedisConnection implements AutoCloseable {
         return poolConfig;
     }
 
-    private static String emptyToNull(String value) {
+    private static String emptyToNull(final String value) {
         return value == null || value.isBlank() ? null : value;
     }
 }

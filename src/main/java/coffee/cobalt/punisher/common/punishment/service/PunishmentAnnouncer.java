@@ -15,17 +15,16 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-package coffee.cobalt.punisher.common.punishment;
+package coffee.cobalt.punisher.common.punishment.service;
 
 import coffee.cobalt.punisher.api.event.EventBus;
 import coffee.cobalt.punisher.api.event.PunishmentIssuedEvent;
 import coffee.cobalt.punisher.api.event.PunishmentResyncEvent;
 import coffee.cobalt.punisher.api.event.PunishmentRevokedEvent;
 import coffee.cobalt.punisher.api.punishment.Punishment;
-import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
+import coffee.cobalt.punisher.common.redis.pubsub.packet.PunishmentNotificationPacket;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.function.Consumer;
 
@@ -34,32 +33,31 @@ import java.util.function.Consumer;
  * {@link PunishmentNotificationPacket.Handler} first and posts the event second, so a listener
  * always sees the new state.
  */
+@Slf4j
 @RequiredArgsConstructor
 public final class PunishmentAnnouncer {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(PunishmentAnnouncer.class);
 
     private final PunishmentNotificationPacket.Handler handler;
     private final EventBus events;
     private final Consumer<PunishmentNotificationPacket> publisher;
 
-    public void announce(PunishmentNotificationPacket packet) {
+    public void announce(final PunishmentNotificationPacket packet) {
         receive(packet);
 
         Punishment punishment = packet.getPunishment();
         try {
             publisher.accept(packet);
         } catch (RuntimeException exception) {
-            LOGGER.error("Stored {} {} but could not tell the other servers about it", punishment.type(), punishment.id(), exception);
+            log.error("Stored {} {} but could not tell the other servers about it", punishment.type(), punishment.id(), exception);
         }
     }
 
-    public void receive(PunishmentNotificationPacket packet) {
+    public void receive(final PunishmentNotificationPacket packet) {
         Punishment punishment = packet.getPunishment();
         try {
             handler.handle(packet);
         } catch (RuntimeException exception) {
-            LOGGER.error("Could not fully apply {} {} on this server", punishment.type(), punishment.id(), exception);
+            log.error("Could not fully apply {} {} on this server", punishment.type(), punishment.id(), exception);
         }
 
         events.post(punishment.isRevoked()

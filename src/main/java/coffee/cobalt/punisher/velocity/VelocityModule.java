@@ -18,7 +18,7 @@
 package coffee.cobalt.punisher.velocity;
 
 import coffee.cobalt.punisher.common.CobaltModule;
-import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
+import coffee.cobalt.punisher.common.redis.pubsub.packet.PunishmentNotificationPacket;
 import coffee.cobalt.punisher.velocity.punishment.VelocityPunishmentHandler;
 import com.google.inject.AbstractModule;
 import com.google.inject.Provides;
@@ -50,7 +50,7 @@ public class VelocityModule extends AbstractModule {
 
     @Provides
     @Singleton
-    public VelocityCommandManager<CommandSource> commandManager(ProxyServer proxy) {
+    public VelocityCommandManager<CommandSource> commandManager(final ProxyServer proxy) {
         final VelocityCommandManager<CommandSource> manager = new VelocityCommandManager<>(
                 proxy.getPluginManager().ensurePluginContainer(plugin),
                 proxy,

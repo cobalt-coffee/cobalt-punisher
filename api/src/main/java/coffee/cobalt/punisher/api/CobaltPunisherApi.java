@@ -18,6 +18,9 @@
 package coffee.cobalt.punisher.api;
 
 import coffee.cobalt.punisher.api.event.EventBus;
+import coffee.cobalt.punisher.api.event.EventCancelledException;
+import coffee.cobalt.punisher.api.event.PrePunishmentEvent;
+import coffee.cobalt.punisher.api.event.PrePunishmentRevokeEvent;
 import coffee.cobalt.punisher.api.player.KnownPlayer;
 import coffee.cobalt.punisher.api.punishment.PunishResult;
 import coffee.cobalt.punisher.api.punishment.Punishment;
@@ -60,7 +63,7 @@ public interface CobaltPunisherApi {
     }
 
     @ApiStatus.Internal
-    static void register(CobaltPunisherApi api) {
+    static void register(final CobaltPunisherApi api) {
         Holder.instance = api;
     }
 
@@ -76,6 +79,9 @@ public interface CobaltPunisherApi {
      * {@linkplain PunishmentType#oneShot() one-shot} types have no duration.
      * The proxy disconnects banned and kicked players, so you don't have to. A plugin's own
      * {@link PunishmentType} is stored and announced the same way, but that plugin enforces it.
+     * <p>
+     * If a listener cancels the {@link PrePunishmentEvent}, nothing is stored and the future fails
+     * with an {@link EventCancelledException} as the cause.
      *
      * @param issuer the staff member, or null for console
      * @param reason one of {@link #reasons(PunishmentType)}, matched case-insensitively. The
@@ -89,6 +95,9 @@ public interface CobaltPunisherApi {
     CompletableFuture<PunishResult> punish(UUID target, @Nullable UUID issuer, PunishmentType type, String reason);
 
     /**
+     * If a listener cancels the {@link PrePunishmentRevokeEvent}, the punishment stays in force and the
+     * future fails with an {@link EventCancelledException} as the cause.
+     *
      * @param revoker the staff member lifting it, or null for console
      * @return the lifted punishment, or empty if the target had nothing of this type in force
      */

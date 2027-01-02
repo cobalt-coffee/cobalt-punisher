@@ -24,24 +24,22 @@ import coffee.cobalt.punisher.velocity.litebans.LiteBansImporter;
 import com.google.inject.Inject;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.ProxyServer;
+import lombok.extern.slf4j.Slf4j;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.incendo.cloud.context.CommandContext;
 import org.incendo.cloud.velocity.VelocityCommandManager;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.concurrent.ExecutorService;
 
+@Slf4j
 public final class ImportCommand extends CobaltPunisherBaseCommand {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(ImportCommand.class);
 
     private final ProxyServer proxy;
     private final LiteBansImporter importer;
     private final ExecutorService executor;
 
     @Inject
-    public ImportCommand(VelocityCommandManager<CommandSource> manager, ConfigStore configs, ProxyServer proxy, LiteBansImporter importer, @DatabaseExecutor ExecutorService executor) {
+    public ImportCommand(final VelocityCommandManager<CommandSource> manager, final ConfigStore configs, final ProxyServer proxy, final LiteBansImporter importer, @DatabaseExecutor final ExecutorService executor) {
         super(manager, configs);
         this.proxy = proxy;
         this.importer = importer;
@@ -53,7 +51,7 @@ public final class ImportCommand extends CobaltPunisherBaseCommand {
         manager.command(builder("import").literal("litebans").handler(this::importLiteBans));
     }
 
-    private void importLiteBans(CommandContext<CommandSource> context) {
+    private void importLiteBans(final CommandContext<CommandSource> context) {
         if (!proxy.getPluginManager().isLoaded("litebans")) {
             reply(context.sender(), messages().getCommands().getImportNotInstalled());
             return;
@@ -68,7 +66,7 @@ public final class ImportCommand extends CobaltPunisherBaseCommand {
                         Placeholder.unparsed("players", Integer.toString(result.players())),
                         Placeholder.unparsed("skipped", Integer.toString(result.skipped())));
             } catch (Exception | LinkageError exception) {
-                LOGGER.error("The import from LiteBans stopped, running it again picks up where it left off", exception);
+                log.error("The import from LiteBans stopped, running it again picks up where it left off", exception);
                 reply(context.sender(), messages().getCommands().getFailed());
             }
         });

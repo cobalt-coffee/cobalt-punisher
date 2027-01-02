@@ -20,30 +20,29 @@ package coffee.cobalt.punisher.velocity.command.impl;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.config.ConfigStore;
 import coffee.cobalt.punisher.common.config.impl.TemplatesConfig;
-import coffee.cobalt.punisher.common.punishment.PunishmentService;
+import coffee.cobalt.punisher.common.punishment.service.PunishmentService;
 import coffee.cobalt.punisher.velocity.command.CobaltPunisherBaseCommand;
 import com.google.inject.Inject;
 import com.velocitypowered.api.command.CommandSource;
+import lombok.extern.slf4j.Slf4j;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.incendo.cloud.context.CommandContext;
 import org.incendo.cloud.parser.standard.StringParser;
 import org.incendo.cloud.suggestion.SuggestionProvider;
 import org.incendo.cloud.velocity.VelocityCommandManager;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.Locale;
 import java.util.stream.Stream;
 
+@Slf4j
 public final class StatsCommand extends CobaltPunisherBaseCommand {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(StatsCommand.class);
     private static final int SHOWN_REASONS = 20;
 
     private final PunishmentService service;
 
     @Inject
-    public StatsCommand(VelocityCommandManager<CommandSource> manager, ConfigStore configs, PunishmentService service) {
+    public StatsCommand(final VelocityCommandManager<CommandSource> manager, final ConfigStore configs, final PunishmentService service) {
         super(manager, configs);
         this.service = service;
     }
@@ -59,7 +58,7 @@ public final class StatsCommand extends CobaltPunisherBaseCommand {
                 .handler(this::stats));
     }
 
-    private void stats(CommandContext<CommandSource> context) {
+    private void stats(final CommandContext<CommandSource> context) {
         String input = context.get("type");
         String shown = input.toLowerCase(Locale.ROOT).replace('_', ' ');
 
@@ -90,7 +89,7 @@ public final class StatsCommand extends CobaltPunisherBaseCommand {
             }
             return null;
         }).exceptionally(exception -> {
-            LOGGER.error("Could not count the {} punishments", type, exception);
+            log.error("Could not count the {} punishments", type, exception);
             reply(context.sender(), messages().getCommands().getFailed());
             return null;
         });

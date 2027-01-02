@@ -46,7 +46,7 @@ public class CobaltPunisherApiTestVelocity {
     private final Logger logger;
 
     @Subscribe
-    public void onProxyInitialize(ProxyInitializeEvent event) {
+    public void onProxyInitialize(final ProxyInitializeEvent event) {
         EventBus events = CobaltPunisherApi.get().events();
         events.register(new PunishmentIssuedListener(logger));
         events.register(new PunishmentRevokedListener(logger));

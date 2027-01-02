@@ -18,22 +18,16 @@
 package coffee.cobalt.punisher.common.redis.pubsub;
 
 import coffee.cobalt.punisher.common.redis.RedisConnection;
+import coffee.cobalt.punisher.common.redis.pubsub.proto.Packets;
+import coffee.cobalt.punisher.common.redis.pubsub.proto.Packets.envelope.PacketCase;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonDeserializer;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import com.google.gson.JsonPrimitive;
-import com.google.gson.JsonSerializer;
+import com.google.protobuf.InvalidProtocolBufferException;
 import lombok.Getter;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import redis.clients.jedis.JedisPubSub;
+import lombok.extern.slf4j.Slf4j;
+import redis.clients.jedis.BinaryJedisPubSub;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -43,35 +37,29 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
+@Slf4j
 @Getter
 public final class RedisSubService implements AutoCloseable {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(RedisSubService.class);
 
     private final RedisConnection connection;
     private final Runnable resync;
 
-    private final Gson gson = new GsonBuilder()
-            .registerTypeAdapter(Instant.class, (JsonSerializer<Instant>) (instant, type, context) -> new JsonPrimitive(instant.toEpochMilli()))
-            .registerTypeAdapter(Instant.class, (JsonDeserializer<Instant>) (json, type, context) -> Instant.ofEpochMilli(json.getAsLong()))
-            .create();
-    private final Map<String, Consumer<JsonElement>> handlers = new ConcurrentHashMap<>();
-    private final Map<Class<?>, String> names = new ConcurrentHashMap<>();
+    private final Map<PacketCase, Consumer<Packets.envelope>> handlers = new ConcurrentHashMap<>();
 
     @Getter
     private final String channel;
     private final String source;
 
     private final CountDownLatch subscribed = new CountDownLatch(1);
-    private final JedisPubSub listener = new JedisPubSub() {
+    private final BinaryJedisPubSub listener = new BinaryJedisPubSub() {
 
         @Override
-        public void onMessage(String channel, String message) {
+        public void onMessage(final byte[] channel, final byte[] message) {
             receive(message);
         }
 
         @Override
-        public void onSubscribe(String channel, int subscribedChannels) {
+        public void onSubscribe(final byte[] channel, final int subscribedChannels) {
             connected = true;
             if (started) {
                 resync.run();
@@ -87,11 +75,11 @@ public final class RedisSubService implements AutoCloseable {
     // Any subscription after startup, a late first one included, may have missed packets.
     private volatile boolean started;
 
-    public RedisSubService(RedisConnection connection, String channel, Runnable resync) {
+    public RedisSubService(final RedisConnection connection, final String channel, final Runnable resync) {
         this(connection, channel, UUID.randomUUID().toString(), resync);
     }
 
-    public RedisSubService(RedisConnection connection, String channel, String source, Runnable resync) {
+    public RedisSubService(final RedisConnection connection, final String channel, final String source, final Runnable resync) {
         if (channel.isBlank()) {
             throw new IllegalArgumentException("channel must not be blank");
         }
@@ -122,7 +110,7 @@ public final class RedisSubService implements AutoCloseable {
 
         try {
             if (!subscribed.await(5L, TimeUnit.SECONDS)) {
-                LOGGER.warn("Channel '{}' is not subscribed yet, packets sent right now are lost", channel);
+                log.warn("Channel '{}' is not subscribed yet, packets sent right now are lost", channel);
             }
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
@@ -131,36 +119,25 @@ public final class RedisSubService implements AutoCloseable {
     }
 
     @CanIgnoreReturnValue
-    public <T> RedisSubService register(String name, Class<T> type, Consumer<? super T> handler) {
-        if (name.isBlank()) {
-            throw new IllegalArgumentException("name must not be blank");
+    public RedisSubService register(final PacketCase type, final Consumer<Packets.envelope> handler) {
+        if (handlers.putIfAbsent(type, handler) != null) {
+            throw new IllegalStateException("Packet " + type + " is already registered");
         }
 
-        if (handlers.putIfAbsent(name, json -> handler.accept(gson.fromJson(json, type))) != null) {
-            throw new IllegalStateException("Packet name '" + name + "' is already registered");
-        }
-
-        names.put(type, name);
         return this;
     }
 
     @CanIgnoreReturnValue
-    public long publish(Object packet) {
+    public long publish(final Packets.envelope.Builder envelope) {
         if (!running) {
             throw new IllegalStateException("This service has been closed");
         }
 
-        final String name = names.get(packet.getClass());
-        if (name == null) {
-            throw new IllegalStateException(packet.getClass().getName() + " has not been registered");
+        if (!handlers.containsKey(envelope.getPacketCase())) {
+            throw new IllegalStateException("Packet " + envelope.getPacketCase() + " has not been registered");
         }
 
-        final JsonObject envelope = new JsonObject();
-        envelope.addProperty("name", name);
-        envelope.addProperty("source", source);
-        envelope.add("packet", gson.toJsonTree(packet));
-
-        return connection.getClient().publish(channel, gson.toJson(envelope));
+        return connection.getClient().publish(channel.getBytes(StandardCharsets.UTF_8), envelope.setSource(source).build().toByteArray());
     }
 
     @Override
@@ -174,19 +151,21 @@ public final class RedisSubService implements AutoCloseable {
                 listener.unsubscribe();
             }
         } catch (RuntimeException exception) {
-            LOGGER.error("Failed to unsubscribe from channel '{}'", channel, exception);
+            log.error("Failed to unsubscribe from channel '{}'", channel, exception);
         }
 
         subscriber.interrupt();
     }
 
     private void subscribeUntilClosed() {
+        long delay = 5L;
         while (running) {
             try {
-                connection.getClient().subscribe(listener, channel);
+                connection.getClient().subscribe(listener, channel.getBytes(StandardCharsets.UTF_8));
             } catch (RuntimeException exception) {
+                if (connected) delay = 5L;
                 if (running) {
-                    LOGGER.error("Subscription to channel '{}' dropped, reconnecting", channel, exception);
+                    log.error("No subscription to channel '{}', trying again in {} seconds", channel, delay, exception);
                 }
             }
             connected = false;
@@ -194,25 +173,27 @@ public final class RedisSubService implements AutoCloseable {
             if (!running) return;
 
             try {
-                Thread.sleep(Duration.ofSeconds(5L));
+                Thread.sleep(Duration.ofSeconds(delay));
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
                 return;
             }
+
+            delay = Math.min(delay * 2L, 30L);
         }
     }
 
-    private void receive(String message) {
+    private void receive(final byte[] message) {
         try {
-            final JsonObject envelope = JsonParser.parseString(message).getAsJsonObject();
-            if (source.equals(envelope.get("source").getAsString())) return;
+            final Packets.envelope envelope = Packets.envelope.parseFrom(message);
+            if (source.equals(envelope.getSource())) return;
 
-            final Consumer<JsonElement> handler = handlers.get(envelope.get("name").getAsString());
+            final Consumer<Packets.envelope> handler = handlers.get(envelope.getPacketCase());
             if (handler == null) return;
 
-            handler.accept(envelope.get("packet"));
-        } catch (RuntimeException exception) {
-            LOGGER.error("Failed to handle a packet on channel '{}'", channel, exception);
+            handler.accept(envelope);
+        } catch (InvalidProtocolBufferException | RuntimeException exception) {
+            log.error("Failed to handle a packet on channel '{}'", channel, exception);
         }
     }
 }

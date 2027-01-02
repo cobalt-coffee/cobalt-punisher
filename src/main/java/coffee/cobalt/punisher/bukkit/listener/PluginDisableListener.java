@@ -30,7 +30,7 @@ public final class PluginDisableListener implements Listener {
     private final EventBus events;
 
     @EventHandler
-    public void onPluginDisable(PluginDisableEvent event) {
+    public void onPluginDisable(final PluginDisableEvent event) {
         events.unregisterAll(event.getPlugin().getClass().getClassLoader());
     }
 }

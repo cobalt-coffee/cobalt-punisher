@@ -17,19 +17,21 @@
  */
 package coffee.cobalt.punisher.velocity.command;
 
+import coffee.cobalt.punisher.api.event.EventCancelledException;
 import coffee.cobalt.punisher.api.punishment.PunishResult;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.config.ConfigStore;
 import coffee.cobalt.punisher.common.config.impl.MessagesConfig;
 import coffee.cobalt.punisher.common.config.impl.TemplatesConfig;
 import coffee.cobalt.punisher.api.player.KnownPlayer;
-import coffee.cobalt.punisher.common.punishment.PunishmentService;
+import coffee.cobalt.punisher.common.punishment.service.PunishmentService;
 import coffee.cobalt.punisher.velocity.player.NetworkPlayers;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.incendo.cloud.Command;
@@ -37,20 +39,16 @@ import org.incendo.cloud.context.CommandContext;
 import org.incendo.cloud.parser.standard.StringParser;
 import org.incendo.cloud.suggestion.SuggestionProvider;
 import org.incendo.cloud.velocity.VelocityCommandManager;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
+@Slf4j
 @RequiredArgsConstructor(access = AccessLevel.PROTECTED)
 public abstract class PunishmentBaseCommand {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(PunishmentBaseCommand.class);
 
     protected final VelocityCommandManager<CommandSource> manager;
     protected final ProxyServer proxy;
@@ -69,17 +67,17 @@ public abstract class PunishmentBaseCommand {
         return configs.get(TemplatesConfig.class);
     }
 
-    protected Command.Builder<CommandSource> builder(String name) {
+    protected Command.Builder<CommandSource> builder(final String name) {
         return manager.commandBuilder(name)
                 .permission("cobaltpunisher." + name)
                 .required("player", StringParser.stringParser(), SuggestionProvider.blockingStrings((context, input) -> players.names()));
     }
 
-    protected SuggestionProvider<CommandSource> reasons(PunishmentType type) {
+    protected SuggestionProvider<CommandSource> reasons(final PunishmentType type) {
         return SuggestionProvider.blockingStrings((context, input) -> templates().reasons(type));
     }
 
-    protected void punish(CommandContext<CommandSource> context, PunishmentType type) {
+    protected void punish(final CommandContext<CommandSource> context, final PunishmentType type) {
         UUID issuer = context.sender() instanceof Player player ? player.getUniqueId() : null;
         String input = context.get("reason");
         Optional<String> reason = templates().find(type, input);
@@ -112,7 +110,7 @@ public abstract class PunishmentBaseCommand {
         }
     }
 
-    protected void revoke(CommandContext<CommandSource> context, PunishmentType type) {
+    protected void revoke(final CommandContext<CommandSource> context, final PunishmentType type) {
         UUID revoker = context.sender() instanceof Player player ? player.getUniqueId() : null;
 
         withPlayer(context, target -> service.revoke(target.uuid(), type, revoker).thenAccept(lifted -> {
@@ -124,17 +122,17 @@ public abstract class PunishmentBaseCommand {
         }));
     }
 
-    protected void withPlayer(CommandContext<CommandSource> context, Function<KnownPlayer, CompletableFuture<Void>> action) {
+    protected void withPlayer(final CommandContext<CommandSource> context, final Function<KnownPlayer, CompletableFuture<Void>> action) {
         withPlayer(context, service::findPlayer, messages().getCommands().getPlayerNotFound(), action);
     }
 
     // Recording a kick for someone who is not here would announce a kick that never happened.
-    protected void withOnlinePlayer(CommandContext<CommandSource> context, Function<KnownPlayer, CompletableFuture<Void>> action) {
+    protected void withOnlinePlayer(final CommandContext<CommandSource> context, final Function<KnownPlayer, CompletableFuture<Void>> action) {
         withPlayer(context, name -> CompletableFuture.completedFuture(players.find(name)),
                 messages().getCommands().getNotOnline(), action);
     }
 
-    private void withPlayer(CommandContext<CommandSource> context, Function<String, CompletableFuture<Optional<KnownPlayer>>> lookup, String notFound, Function<KnownPlayer, CompletableFuture<Void>> action) {
+    private void withPlayer(final CommandContext<CommandSource> context, final Function<String, CompletableFuture<Optional<KnownPlayer>>> lookup, final String notFound, final Function<KnownPlayer, CompletableFuture<Void>> action) {
         String name = context.get("player");
 
         lookup.apply(name)
@@ -143,18 +141,18 @@ public abstract class PunishmentBaseCommand {
                     return CompletableFuture.completedFuture(null);
                 }))
                 .exceptionally(exception -> {
-                    if (exception.getCause() instanceof CancellationException) {
+                    if (exception.getCause() instanceof EventCancelledException) {
                         reply(context.sender(), messages().getCommands().getCancelled());
                         return null;
                     }
 
-                    LOGGER.error("A punishment command of {} failed", context.sender() instanceof Player player ? player.getUsername() : "the console", exception);
+                    log.error("A punishment command of {} failed", context.sender() instanceof Player player ? player.getUsername() : "the console", exception);
                     reply(context.sender(), messages().getCommands().getFailed());
                     return null;
                 });
     }
 
-    protected void reply(CommandSource sender, String template, TagResolver... placeholders) {
+    protected void reply(final CommandSource sender, final String template, final TagResolver... placeholders) {
         sender.sendMessage(messages().render(template, placeholders));
     }
 }

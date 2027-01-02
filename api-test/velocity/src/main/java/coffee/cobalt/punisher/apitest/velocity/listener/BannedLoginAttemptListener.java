@@ -28,7 +28,7 @@ public final class BannedLoginAttemptListener {
     private final Logger logger;
 
     @Subscribe
-    public void onBannedLoginAttempt(BannedLoginAttemptEvent event) {
+    public void onBannedLoginAttempt(final BannedLoginAttemptEvent event) {
         logger.info("{} tried to join while banned for {}", event.getPlayerName(), event.getPunishment().reason());
     }
 }

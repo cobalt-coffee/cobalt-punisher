@@ -15,7 +15,23 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-package coffee.cobalt.punisher.common.redis.pubsub.impl;
+package coffee.cobalt.punisher.api.event;
 
-public final class ReloadPacket {
+import coffee.cobalt.punisher.api.CobaltPunisherApi;
+import org.jetbrains.annotations.ApiStatus;
+
+/**
+ * The futures of {@link CobaltPunisherApi#punish punish} and {@link CobaltPunisherApi#revoke revoke}
+ * fail with this when a listener cancels the {@link PrePunishmentEvent} or
+ * {@link PrePunishmentRevokeEvent}. The punishment was then not stored or not lifted.
+ * <p>
+ * The future wraps it in a {@link java.util.concurrent.CompletionException}, so check
+ * {@link Throwable#getCause()} in callbacks such as {@code exceptionally}.
+ */
+public class EventCancelledException extends RuntimeException {
+
+    @ApiStatus.Internal
+    public EventCancelledException(final String message) {
+        super(message);
+    }
 }

@@ -23,27 +23,25 @@ import coffee.cobalt.punisher.apitest.bukkit.punishment.VoiceMutePunishment;
 import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
+@Slf4j
 @RequiredArgsConstructor
 public final class VoicemuteCommand implements BasicCommand {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(VoicemuteCommand.class);
 
     private final VoiceMutePunishment voiceMute;
 
     @Override
-    public void execute(CommandSourceStack source, String[] args) {
+    public void execute(final CommandSourceStack source, final String[] args) {
         CommandSender sender = source.getSender();
         if (args.length < 2) {
             sender.sendMessage(Component.text("Usage: /voicemute <player> <reason>", NamedTextColor.RED));
@@ -70,7 +68,7 @@ public final class VoicemuteCommand implements BasicCommand {
                 }
             });
         }).exceptionally(failure -> {
-            LOGGER.error("Could not voice mute {}", args[0], failure);
+            log.error("Could not voice mute {}", args[0], failure);
             sender.sendMessage(Component.text("Voice mute failed, see the console", NamedTextColor.RED));
             return null;
         });

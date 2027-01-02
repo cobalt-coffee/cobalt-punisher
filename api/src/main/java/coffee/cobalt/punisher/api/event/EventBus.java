@@ -18,9 +18,8 @@
 package coffee.cobalt.punisher.api.event;
 
 import coffee.cobalt.punisher.api.punishment.CustomPunishment;
+import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.ApiStatus;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
@@ -43,9 +42,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * {@link PrePunishmentEvent} and {@link PrePunishmentRevokeEvent} are posted only on the server that
  * issues or lifts the punishment.
  */
+@Slf4j
 public final class EventBus {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(EventBus.class);
 
     private final Map<Class<?>, List<Subscriber>> subscribers = new ConcurrentHashMap<>();
 
@@ -59,7 +57,7 @@ public final class EventBus {
      *                                  them is static or doesn't take exactly one parameter. Nothing
      *                                  is registered then.
      */
-    public void register(Object listener) {
+    public void register(final Object listener) {
         Class<?> type = listener.getClass();
         Map<Class<?>, List<Subscriber>> found = new HashMap<>();
         try {
@@ -94,22 +92,22 @@ public final class EventBus {
         found.forEach((event, list) -> subscribers.computeIfAbsent(event, key -> new CopyOnWriteArrayList<>()).addAll(list));
     }
 
-    public void unregister(Object listener) {
+    public void unregister(final Object listener) {
         subscribers.values().forEach(list -> list.removeIf(subscriber -> subscriber.listener() == listener));
     }
 
     @ApiStatus.Internal
-    public void unregisterAll(ClassLoader loader) {
+    public void unregisterAll(final ClassLoader loader) {
         subscribers.values().forEach(list -> list.removeIf(subscriber -> subscriber.listener().getClass().getClassLoader() == loader));
     }
 
     @ApiStatus.Internal
-    public void post(Event event) {
+    public void post(final Event event) {
         for (Subscriber subscriber : subscribers.getOrDefault(event.getClass(), List.of())) {
             try {
                 subscriber.handle().invokeExact(event);
             } catch (Throwable e) {
-                LOGGER.error("{} failed to handle {}", subscriber.listener().getClass().getName(), event.getClass().getSimpleName(), e);
+                log.error("{} failed to handle {}", subscriber.listener().getClass().getName(), event.getClass().getSimpleName(), e);
             }
         }
     }

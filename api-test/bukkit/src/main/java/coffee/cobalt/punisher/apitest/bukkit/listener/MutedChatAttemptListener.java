@@ -29,7 +29,7 @@ public final class MutedChatAttemptListener {
     private final Logger logger;
 
     @Subscribe
-    public void onMutedChatAttempt(MutedChatAttemptEvent event) {
+    public void onMutedChatAttempt(final MutedChatAttemptEvent event) {
         logger.info("{} tried to chat while muted: {}", event.getPlayerName(), PlainTextComponentSerializer.plainText().serialize(event.getMessage()));
     }
 }

@@ -34,7 +34,7 @@ import java.util.UUID;
  * runs on the proxy, so a {@code /ban} is only seen by plugins on the proxy; a backend sees the
  * punishments that plugins on that backend issue through the API. If a listener cancels it,
  * nothing is stored and {@link coffee.cobalt.punisher.api.CobaltPunisherApi#punish punish} fails
- * with a {@link java.util.concurrent.CancellationException} as the cause.
+ * with an {@link EventCancelledException} as the cause.
  * <p>
  * The event is posted before CobaltPunisher checks whether the player is already punished, so it
  * isn't always followed by a {@link PunishmentIssuedEvent}. The result can also be

@@ -22,7 +22,7 @@ import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.config.ConfigStore;
 import coffee.cobalt.punisher.common.config.impl.MessagesConfig;
 import coffee.cobalt.punisher.common.config.impl.PunisherConfig;
-import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
+import coffee.cobalt.punisher.common.redis.pubsub.packet.PunishmentNotificationPacket;
 import coffee.cobalt.punisher.velocity.listener.PostLoginListener;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
@@ -55,7 +55,7 @@ public final class VelocityPunishmentHandler implements PunishmentNotificationPa
     }
 
     @Override
-    public void handle(PunishmentNotificationPacket packet) {
+    public void handle(final PunishmentNotificationPacket packet) {
         MessagesConfig messages = configs.get(MessagesConfig.class);
         Punishment punishment = packet.getPunishment();
         TagResolver placeholders = messages.placeholders(packet);

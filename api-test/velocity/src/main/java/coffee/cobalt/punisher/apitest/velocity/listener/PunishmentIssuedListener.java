@@ -29,7 +29,7 @@ public final class PunishmentIssuedListener {
     private final Logger logger;
 
     @Subscribe
-    public void onPunishmentIssued(PunishmentIssuedEvent event) {
+    public void onPunishmentIssued(final PunishmentIssuedEvent event) {
         Punishment punishment = event.getPunishment();
         logger.info("{} got a {} from {} for {}", event.getTargetName(), punishment.type(),
                 event.getIssuerName() != null ? event.getIssuerName() : "console", punishment.reason());

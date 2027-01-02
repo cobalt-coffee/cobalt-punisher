@@ -20,7 +20,7 @@ package coffee.cobalt.punisher.velocity.command.impl;
 import coffee.cobalt.punisher.api.punishment.Punishment;
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.config.ConfigStore;
-import coffee.cobalt.punisher.common.punishment.PunishmentService;
+import coffee.cobalt.punisher.common.punishment.service.PunishmentService;
 import coffee.cobalt.punisher.velocity.command.PunishmentBaseCommand;
 import coffee.cobalt.punisher.velocity.player.NetworkPlayers;
 import com.google.inject.Inject;
@@ -42,7 +42,7 @@ import java.util.stream.Collectors;
 public final class HistoryCommand extends PunishmentBaseCommand {
 
     @Inject
-    public HistoryCommand(VelocityCommandManager<CommandSource> manager, ProxyServer proxy, NetworkPlayers players, PunishmentService service, ConfigStore configs) {
+    public HistoryCommand(final VelocityCommandManager<CommandSource> manager, final ProxyServer proxy, final NetworkPlayers players, final PunishmentService service, final ConfigStore configs) {
         super(manager, proxy, players, service, configs);
     }
 
@@ -53,7 +53,7 @@ public final class HistoryCommand extends PunishmentBaseCommand {
                 .handler(this::history));
     }
 
-    private void history(CommandContext<CommandSource> context) {
+    private void history(final CommandContext<CommandSource> context) {
         int page = context.get("page");
 
         withPlayer(context, target -> service.history(target.uuid()).thenCompose(history -> {
@@ -83,12 +83,12 @@ public final class HistoryCommand extends PunishmentBaseCommand {
         }));
     }
 
-    private String line(Punishment punishment) {
+    private String line(final Punishment punishment) {
         if (PunishmentType.KICK.equals(punishment.type())) return messages().getCommands().getHistoryKick();
         return punishment.type().oneShot() ? messages().getCommands().getHistoryOneShot() : messages().getCommands().getHistoryEntry();
     }
 
-    private String status(Punishment punishment) {
+    private String status(final Punishment punishment) {
         if (punishment.isRevoked()) return messages().getCommands().getStatusLifted();
         return punishment.isActive() ? messages().getCommands().getStatusActive() : messages().getCommands().getStatusExpired();
     }

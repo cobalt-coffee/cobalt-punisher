@@ -19,7 +19,7 @@ package coffee.cobalt.punisher.velocity;
 
 import coffee.cobalt.punisher.api.CobaltPunisherApi;
 import coffee.cobalt.punisher.common.CobaltModule;
-import coffee.cobalt.punisher.common.punishment.PunishmentService;
+import coffee.cobalt.punisher.common.punishment.service.PunishmentService;
 import coffee.cobalt.punisher.common.redis.RedisModule;
 import coffee.cobalt.punisher.common.storage.DatabaseModule;
 import coffee.cobalt.punisher.velocity.command.impl.BanCommand;
@@ -49,9 +49,8 @@ import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.ProxyServer;
 import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
 import net.kyori.adventure.text.Component;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -63,10 +62,9 @@ import java.util.List;
         authors = {"Mio", "Justus"},
         dependencies = @Dependency(id = "litebans", optional = true)
 )
+@Slf4j
 @Getter
 public class CobaltPunisherVelocity {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(CobaltPunisherVelocity.class);
 
     @Getter
     private static CobaltPunisherVelocity instance;
@@ -91,7 +89,7 @@ public class CobaltPunisherVelocity {
 
         injector = CobaltModule.createInjector(new VelocityModule(this));
         if (injector == null) {
-            LOGGER.error("Refusing every login until the proxy is restarted with a reachable database.");
+            log.error("Refusing every login until the proxy is restarted with a reachable database.");
             return;
         }
 

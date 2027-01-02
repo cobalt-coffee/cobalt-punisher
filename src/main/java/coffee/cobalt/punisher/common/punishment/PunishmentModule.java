@@ -18,8 +18,13 @@
 package coffee.cobalt.punisher.common.punishment;
 
 import coffee.cobalt.punisher.api.event.EventBus;
+import coffee.cobalt.punisher.common.punishment.repository.JooqPunishmentRepository;
+import coffee.cobalt.punisher.common.punishment.repository.PunishmentRepository;
+import coffee.cobalt.punisher.common.punishment.service.PunishmentAnnouncer;
+import coffee.cobalt.punisher.common.punishment.service.PunishmentService;
 import coffee.cobalt.punisher.common.redis.pubsub.RedisSubService;
-import coffee.cobalt.punisher.common.redis.pubsub.impl.PunishmentNotificationPacket;
+import coffee.cobalt.punisher.common.redis.pubsub.packet.PunishmentNotificationPacket;
+import coffee.cobalt.punisher.common.redis.pubsub.proto.Packets;
 import com.google.inject.AbstractModule;
 import com.google.inject.Provider;
 import com.google.inject.Provides;
@@ -37,7 +42,7 @@ public final class PunishmentModule extends AbstractModule {
     // Redis needs the announcer for the packets it receives, so the announcer only looks Redis up when it publishes.
     @Provides
     @Singleton
-    public PunishmentAnnouncer punishmentAnnouncer(PunishmentNotificationPacket.Handler handler, EventBus events, Provider<RedisSubService> redis) {
-        return new PunishmentAnnouncer(handler, events, packet -> redis.get().publish(packet));
+    public PunishmentAnnouncer punishmentAnnouncer(final PunishmentNotificationPacket.Handler handler, final EventBus events, final Provider<RedisSubService> redis) {
+        return new PunishmentAnnouncer(handler, events, packet -> redis.get().publish(Packets.envelope.newBuilder().setPunishmentNotification(packet.toProto())));
     }
 }

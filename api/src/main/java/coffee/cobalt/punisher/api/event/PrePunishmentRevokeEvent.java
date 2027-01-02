@@ -33,8 +33,8 @@ import java.util.UUID;
  * Only the server that lifts the punishment posts it, not the rest of the network. Every command
  * runs on the proxy, so an {@code /unban} is only seen by plugins on the proxy. If a listener
  * cancels it, the punishment stays in force and
- * {@link coffee.cobalt.punisher.api.CobaltPunisherApi#revoke revoke} fails with a
- * {@link java.util.concurrent.CancellationException} as the cause.
+ * {@link coffee.cobalt.punisher.api.CobaltPunisherApi#revoke revoke} fails with an
+ * {@link EventCancelledException} as the cause.
  * <p>
  * The event is posted before CobaltPunisher looks for the punishment in force, so it isn't always
  * followed by a {@link PunishmentRevokedEvent}. If there is nothing to lift, revoke returns an empty

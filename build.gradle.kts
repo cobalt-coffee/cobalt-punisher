@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.jooq.codegen)
     alias(libs.plugins.shadow)
     alias(libs.plugins.lombok)
+    alias(libs.plugins.protobuf)
 }
 
 allprojects {
@@ -66,6 +67,7 @@ dependencies {
     implementation(libs.mariadb)
 
     implementation(libs.jedis)
+    implementation(libs.protobuf.java)
 
     implementation(libs.configlib.yaml)
     compileOnly(libs.guice)
@@ -103,6 +105,12 @@ jooq {
     }
 }
 
+protobuf {
+    protoc {
+        artifact = libs.protobuf.protoc.get().toString()
+    }
+}
+
 sourceSets {
     main {
         java.srcDir(layout.buildDirectory.dir("generated-src/jooq"))
@@ -137,6 +145,7 @@ tasks {
 
         relocate("de.exlll.configlib", "coffee.cobalt.punisher.libs.configlib")
         relocate("org.yaml.snakeyaml", "coffee.cobalt.punisher.libs.snakeyaml")
+        relocate("com.google.protobuf", "coffee.cobalt.punisher.libs.protobuf")
 
         relocate("org.incendo.cloud", "coffee.cobalt.punisher.libs.cloud")
         relocate("io.leangen.geantyref", "coffee.cobalt.punisher.libs.geantyref")

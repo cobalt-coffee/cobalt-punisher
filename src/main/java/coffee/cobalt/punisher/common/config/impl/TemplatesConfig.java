@@ -77,21 +77,21 @@ public class TemplatesConfig {
          * @param offences how many earlier punishments of this type the player got for this reason
          * @return how long the next one lasts, or null if it is permanent
          */
-        public @Nullable Duration duration(int offences) {
+        public @Nullable Duration duration(final int offences) {
             String duration = durations.get(Math.min(offences, durations.size() - 1));
             return duration.equalsIgnoreCase("permanent") ? null : TimeUtil.parse(duration);
         }
     }
 
     // The canonical spelling is what gets stored, so offences are counted no matter how staff capitalised it.
-    public Optional<String> find(PunishmentType type, String reason) {
+    public Optional<String> find(final PunishmentType type, final String reason) {
         return templates.entrySet().stream()
                 .filter(entry -> entry.getKey().equalsIgnoreCase(reason.strip()) && entry.getValue().types.contains(type.name()))
                 .map(Map.Entry::getKey)
                 .findFirst();
     }
 
-    public List<String> reasons(PunishmentType type) {
+    public List<String> reasons(final PunishmentType type) {
         return templates.entrySet().stream()
                 .filter(entry -> entry.getValue().types.contains(type.name()))
                 .map(Map.Entry::getKey)

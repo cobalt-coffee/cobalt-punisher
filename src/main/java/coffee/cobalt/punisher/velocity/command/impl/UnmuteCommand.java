@@ -19,7 +19,7 @@ package coffee.cobalt.punisher.velocity.command.impl;
 
 import coffee.cobalt.punisher.api.punishment.PunishmentType;
 import coffee.cobalt.punisher.common.config.ConfigStore;
-import coffee.cobalt.punisher.common.punishment.PunishmentService;
+import coffee.cobalt.punisher.common.punishment.service.PunishmentService;
 import coffee.cobalt.punisher.velocity.command.PunishmentBaseCommand;
 import coffee.cobalt.punisher.velocity.player.NetworkPlayers;
 import com.google.inject.Inject;
@@ -30,7 +30,7 @@ import org.incendo.cloud.velocity.VelocityCommandManager;
 public final class UnmuteCommand extends PunishmentBaseCommand {
 
     @Inject
-    public UnmuteCommand(VelocityCommandManager<CommandSource> manager, ProxyServer proxy, NetworkPlayers players, PunishmentService service, ConfigStore configs) {
+    public UnmuteCommand(final VelocityCommandManager<CommandSource> manager, final ProxyServer proxy, final NetworkPlayers players, final PunishmentService service, final ConfigStore configs) {
         super(manager, proxy, players, service, configs);
     }
 

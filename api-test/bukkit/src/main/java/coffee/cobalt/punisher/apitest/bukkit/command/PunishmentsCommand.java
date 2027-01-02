@@ -37,7 +37,7 @@ public final class PunishmentsCommand implements BasicCommand {
     private final Logger logger;
 
     @Override
-    public void execute(CommandSourceStack source, String[] args) {
+    public void execute(final CommandSourceStack source, final String[] args) {
         CommandSender sender = source.getSender();
         if (args.length != 1) {
             sender.sendMessage(Component.text("Usage: /punishments <player>", NamedTextColor.RED));
@@ -66,7 +66,7 @@ public final class PunishmentsCommand implements BasicCommand {
         return "cobaltpunisher.history";
     }
 
-    private static Component describe(String name, List<Punishment> punishments) {
+    private static Component describe(final String name, final List<Punishment> punishments) {
         if (punishments.isEmpty()) {
             return Component.text(name + " has no active punishments", NamedTextColor.GREEN);
         }

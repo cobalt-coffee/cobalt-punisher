@@ -27,13 +27,13 @@ public final class TestPlugin {
 
         private final List<Object> received;
 
-        public VoiceMute(List<Object> received) {
+        public VoiceMute(final List<Object> received) {
             super("VOICE_MUTE");
             this.received = received;
         }
 
         @Override
-        protected void onIssued(PunishmentIssuedEvent event) {
+        protected void onIssued(final PunishmentIssuedEvent event) {
             received.add(event);
         }
     }
@@ -42,12 +42,12 @@ public final class TestPlugin {
 
         private final List<Object> received;
 
-        public PrivateListener(List<Object> received) {
+        public PrivateListener(final List<Object> received) {
             this.received = received;
         }
 
         @Subscribe
-        private void on(PunishmentIssuedEvent event) {
+        private void on(final PunishmentIssuedEvent event) {
             received.add(event);
         }
     }
@@ -56,12 +56,12 @@ public final class TestPlugin {
 
         private final List<Object> received;
 
-        public ThrowingListener(List<Object> received) {
+        public ThrowingListener(final List<Object> received) {
             this.received = received;
         }
 
         @Subscribe
-        public void on(PunishmentIssuedEvent event) {
+        public void on(final PunishmentIssuedEvent event) {
             received.add(event);
             throw new IllegalStateException("listener failed");
         }
@@ -71,11 +71,11 @@ public final class TestPlugin {
 
         private final List<Object> received;
 
-        public UnannotatedListener(List<Object> received) {
+        public UnannotatedListener(final List<Object> received) {
             this.received = received;
         }
 
-        public void on(PunishmentIssuedEvent event) {
+        public void on(final PunishmentIssuedEvent event) {
             received.add(event);
         }
     }
@@ -84,17 +84,17 @@ public final class TestPlugin {
 
         private final List<Object> received;
 
-        public InvalidListener(List<Object> received) {
+        public InvalidListener(final List<Object> received) {
             this.received = received;
         }
 
         @Subscribe
-        public void on(PunishmentRevokedEvent event) {
+        public void on(final PunishmentRevokedEvent event) {
             received.add(event);
         }
 
         @Subscribe
-        public void on(PunishmentRevokedEvent event, String extra) {
+        public void on(final PunishmentRevokedEvent event, final String extra) {
             received.add(event);
         }
     }

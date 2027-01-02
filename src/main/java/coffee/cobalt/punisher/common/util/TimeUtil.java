@@ -29,7 +29,10 @@ import java.util.regex.Pattern;
 @UtilityClass
 public class TimeUtil {
 
-    public String format(Duration duration) {
+    private static final Pattern DURATION = Pattern.compile("(\\d+[dhms])+");
+    private static final Pattern DURATION_PART = Pattern.compile("(\\d+)([dhms])");
+
+    public String format(final Duration duration) {
         long seconds = Math.max(duration.toSeconds(), 0);
         List<String> parts = new ArrayList<>();
 
@@ -42,23 +45,23 @@ public class TimeUtil {
     }
 
     // Reads what format writes, and Cloud's DurationParser format: 1d12h, 30m, 6d 23h.
-    public Duration parse(String input) {
+    public Duration parse(final String input) {
         String compact = input.replace(" ", "").toLowerCase(Locale.ROOT);
-        if (!compact.matches("(\\d+[dhms])+")) {
+        if (!DURATION.matcher(compact).matches()) {
             throw new IllegalArgumentException("'" + input + "' is not a duration like 30d, 12h or 1d12h");
         }
 
-        Duration duration = Duration.ZERO;
-        Matcher matcher = Pattern.compile("(\\d+)([dhms])").matcher(compact);
+        long seconds = 0;
+        Matcher matcher = DURATION_PART.matcher(compact);
         while (matcher.find()) {
-            long amount = Long.parseLong(matcher.group(1));
-            duration = duration.plus(switch (matcher.group(2)) {
-                case "d" -> Duration.ofDays(amount);
-                case "h" -> Duration.ofHours(amount);
-                case "m" -> Duration.ofMinutes(amount);
-                default -> Duration.ofSeconds(amount);
-            });
+            long multiplier = switch (matcher.group(2)) {
+                case "d" -> 86_400;
+                case "h" -> 3_600;
+                case "m" -> 60;
+                default -> 1;
+            };
+            seconds = Math.addExact(seconds, Math.multiplyExact(Long.parseLong(matcher.group(1)), multiplier));
         }
-        return duration;
+        return Duration.ofSeconds(seconds);
     }
 }
