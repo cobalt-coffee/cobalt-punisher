@@ -83,7 +83,7 @@ public final class HistoryCommand extends PunishmentBaseCommand {
         }));
     }
 
-    private String line(Punishment punishment) {
+    private String line(final Punishment punishment) {
         if (PunishmentType.KICK.equals(punishment.type())) return messages().getCommands().getHistoryKick();
         return punishment.type().oneShot() ? messages().getCommands().getHistoryOneShot() : messages().getCommands().getHistoryEntry();
     }

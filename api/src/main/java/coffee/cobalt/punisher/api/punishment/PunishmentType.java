@@ -61,12 +61,12 @@ public record PunishmentType(String name, boolean oneShot) {
     /**
      * A type that lasts for some time, unless the name is that of {@link #KICK}.
      */
-    public PunishmentType(String name) {
+    public PunishmentType(final String name) {
         this(name, name.equals("KICK"));
     }
 
     @Override
-    public boolean equals(Object other) {
+    public boolean equals(final Object other) {
         return other instanceof PunishmentType type && name.equals(type.name);
     }
 

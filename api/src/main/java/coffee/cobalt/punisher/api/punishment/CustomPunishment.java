@@ -60,7 +60,7 @@ public abstract class CustomPunishment {
      * Pass {@code new PunishmentType(name, true)} for a one-shot punishment. Enforce it in
      * {@link #onIssued}, because {@link #isPunished(UUID)} is always false for it.
      */
-    protected CustomPunishment(PunishmentType type) {
+    protected CustomPunishment(final PunishmentType type) {
         this.type = type;
     }
 
